@@ -1,6 +1,6 @@
 """Build "Practice Sheet" (.docx): hands-on steps for colleagues after the portal presentation.
 
-Plain English, company accounts only. Three pairs ran these steps at once on the test server on 2026-11-05.
+Plain English, company accounts only. Several pairs can run these steps at once on the test server.
 Uses real Word check boxes and text boxes, so it can be filled in on screen.
 """
 
@@ -151,6 +151,8 @@ def build():
             ["1", "IT Avenue", "Lexmark", "City of Lucena Mayor's Office"],
             ["2", "Fast Max", "Pinoy Hub", "Quezon City Government"],
             ["3", "Techno Pro", "None Can Beat", "City Government of Davao"],
+            ["4", "Northpoint Systems", "Bluewave Trading", "City Government of Iligan"],
+            ["5", "Summit Office Solutions", "Harbor Tech Supply", "City Government of Dumaguete"],
         ],
         [34, 100, 100, TEXT_WIDTH - 234],
     )
