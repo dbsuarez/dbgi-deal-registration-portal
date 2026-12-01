@@ -7,9 +7,9 @@ Last updated: 2026-12-01
 
 ## Current state
 
-- **Not committed or deployed (2026-12-01):** the former fixed rule values (price validity, renewal days, price
-  reminder, dashboard window, owner overview limits) are now Portal settings, same defaults, migration 0048.
-  Before that change, local, GitHub `main`, and the server matched.
+- Code: GitHub `main` is current and the server runs it (deployed 2026-12-01, migration 0048). The former fixed
+  rule values are now Portal settings with the same defaults. Rollback copy: image `dbgi-portal-web:previous` and
+  `backups/predeploy-2026-12-01/` (removed by the backup job after 14 days).
 - Live at **https://deals.dbgi.ph** (also `http://187.127.124.78:8081`), Hostinger KVM4 VPS, folder `/opt/dbgi-portal`,
   compose file `docker-compose.test-server.yml`. This server is the permanent home.
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
@@ -40,6 +40,8 @@ Last updated: 2026-12-01
 
 ## Pitfalls
 
+- The server's `.dockerignore` does not exclude `backups`, `logs`, or `test-accounts.txt`, so `docker build` copies
+  them into the web image. Fix before real data goes in.
 - Vitest: run from `D:\` (uppercase) in PowerShell. A lowercase `d:` working folder breaks it.
 - The server also runs another person's services (Pterodactyl, game servers, Traefik). Touch only `/opt/dbgi-portal`
   and the portal's containers. Never edit Traefik's config.
