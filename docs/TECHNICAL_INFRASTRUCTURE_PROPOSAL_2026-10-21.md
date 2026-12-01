@@ -35,9 +35,9 @@ stays in test mode (debug on, practice data) while employees test it; the rules 
 
 Test server rules:
 
-- Address: `http://187.127.124.78:8081`, in `/opt/dbgi-portal`, using `docker-compose.test-server.yml`. Plain HTTP, so
-  no real data and no real passwords. `DJANGO_ALLOW_HTTP_COOKIES=true` exists only for this; a real launch must leave it
-  off.
+- Address: `https://deals.dbgi.ph` (since 2026-11-23), in `/opt/dbgi-portal`, using `docker-compose.test-server.yml`.
+  `http://187.127.124.78:8081` stays as a direct way in. That one is plain HTTP, so use no real data and no real
+  passwords. `DJANGO_ALLOW_HTTP_COOKIES=true` exists only for it; a real launch must leave it off.
 - It runs with `DJANGO_DEBUG=true` by DBGI's choice, so the login page lists every username and logs in with one click,
   without a password. Treat every account and all data there as public. A real launch must keep debug off.
 - Do not touch the other person's services: his Pterodactyl panel, game servers, Traefik, or anything in `/docker`. No

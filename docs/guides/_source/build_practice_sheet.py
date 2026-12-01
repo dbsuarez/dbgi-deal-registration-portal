@@ -11,7 +11,7 @@ from doclib import MUTED, NAVY, TEXT_WIDTH, Doc, render
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "Portal User Guide 2026-11", "Practice Sheet.docx"))
 TITLE = "Practice the DBGI Portal"
-ADDRESS = "http://187.127.124.78:8081"
+ADDRESS = "https://deals.dbgi.ph"
 
 STEPS = [
     (
