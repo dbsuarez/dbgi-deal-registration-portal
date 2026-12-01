@@ -2256,6 +2256,8 @@ test("DBGI decides a price on the deal page and sees the rank warning", async ({
     can_decide: true,
     rank_text: "2",
     discount_limit_percent: "5.00",
+    price_valid_days: 90,
+    renewal_extension_days: 30,
     is_owner: true,
     item_costs: [
       { item_id: 41, landed_cost: "7000.00", list_price: "10000.00" },
@@ -2437,6 +2439,7 @@ test("the owner approves a bigger discount on Owner approvals", async ({
           pipeline_value: "2450000.00",
           pipeline_deals: 7,
         },
+        upcoming_days: 14,
         upcoming_bids: [
           {
             registration_id: 15,
@@ -2469,7 +2472,8 @@ test("the owner approves a bigger discount on Owner approvals", async ({
           },
         ],
         thin_margins_more: 0,
-        thin_margin_percent: "5",
+        thin_margin_percent: "5.00",
+        ending_days: 14,
         prices_ending: [],
         prices_ending_more: 0,
       },

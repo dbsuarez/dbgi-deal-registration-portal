@@ -247,7 +247,8 @@ All counts are calendar days, starting from the server's recorded time.
   Expired. The registration shows one overall pricing badge.
 - **Live:** a requested price is a proposal, never an approved price.
 - **Live:** DBGI types the validity date when approving. After that date the price shows as Expired automatically.
-- **Live (C1):** if DBGI leaves the validity date empty when approving, it is set to **90 days** from today.
+- **Live (C1):** if DBGI leaves the validity date empty when approving, it is set to **90 days** from today (a Portal setting,
+  under Pricing).
 - **Live (2026-11-23):** prices are decided only with **Decide price** on the deal page. The old price page in Django
   Admin is view only, because it could not apply the rules below.
 - **Live (2026-11-23), landed cost:** each product has a **landed cost** (what one unit costs DBGI once it arrives),
@@ -277,6 +278,8 @@ All counts are calendar days, starting from the server's recorded time.
     weighted by value); the **win rate** this quarter (won out of won and lost; cancelled projects are not counted);
     **thin margins** (approved prices less than 5% above the landed cost, on open deals); and **prices ending soon**
     (approved prices ending in the next 14 days on deals whose bid date has not passed).
+  - The day counts and the 5% margin above are the defaults. A superuser can change them in Portal settings,
+    under Owner overview.
   - Every list shows at most 5 rows. **All deals** opens the full deal list (also at /deals/).
 - **Live (setting, 2026-11-23):** every Monday at 07:00 Asia/Manila the owner gets an email with the same numbers
   (`send_owner_summary`, scheduled with the daily job in `deploy/cron.d/dbgi-portal`). A superuser can switch it off
@@ -284,10 +287,10 @@ All counts are calendar days, starting from the server's recorded time.
 - **Live (2026-11-23), price deadline:** prices must be decided **7 days before the bid date** (a Portal setting,
   under Pricing). If a deal's price is still undecided by then, every DBGI admin gets a portal message and an email,
   once per bid date, from the daily job.
-- **Live (C1):** the company gets a reminder **14 days** before an approved price expires (sent by the daily
-  `process_deadlines` job; a new date or an approved renewal allows a new reminder).
+- **Live (C1):** the company gets a reminder **14 days** before an approved price expires (a Portal setting,
+  under Pricing; sent by the daily `process_deadlines` job; a new date or an approved renewal allows a new reminder).
 - **Live:** a partner can request a renewal of an approved or partly approved price, one request at a time. If DBGI
-  approves, the validity is extended by **30 days**, counted from the current expiry date, or from today if it has
+  approves, the validity is extended by **30 days** (a Portal setting), counted from the current expiry date, or from today if it has
   already expired. The partner asks with the **Request renewal** button on the deal page. DBGI answers on the same
   page with **Approve** or **Decline** and a reason, and the company is told the result. A closed deal cannot be
   renewed.

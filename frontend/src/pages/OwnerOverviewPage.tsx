@@ -214,13 +214,18 @@ export default function OwnerOverviewPage() {
 
       <Stack spacing={2}>
         <Section
-          title="Bids in the next 14 days"
+          title={`Bids in the next ${data.upcoming_days} days`}
           empty={
-            data.upcoming_bids.length ? null : "No bids in the next 14 days."
+            data.upcoming_bids.length
+              ? null
+              : `No bids in the next ${data.upcoming_days} days.`
           }
         >
           <TableContainer>
-            <Table size="small" aria-label="Bids in the next 14 days">
+            <Table
+              size="small"
+              aria-label={`Bids in the next ${data.upcoming_days} days`}
+            >
               <TableHead>
                 <TableRow>
                   <TableCell>Bid date</TableCell>
@@ -328,7 +333,7 @@ export default function OwnerOverviewPage() {
               empty={
                 data.prices_ending.length
                   ? null
-                  : "No approved prices end in the next 14 days."
+                  : `No approved prices end in the next ${data.ending_days} days.`
               }
             >
               <TableContainer>

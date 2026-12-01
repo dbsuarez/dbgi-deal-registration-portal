@@ -1783,7 +1783,7 @@ export default function RegistrationDetailPage() {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {renewal?.action === "decline"
               ? "The current end date stays the same."
-              : "An approved renewal adds 30 days to the price."}
+              : `An approved renewal adds ${renewal?.approval.renewal_extension_days} days to the price.`}
             {renewal?.action === "request" &&
               ` Please allow at least one working day for DBGI to review your request${session.one_working_day_ends ? `, up to ${session.one_working_day_ends}` : ""}.`}
           </Typography>

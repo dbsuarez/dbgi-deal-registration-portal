@@ -186,7 +186,8 @@ class DBGIAdminSite(UnfoldAdminSite):
         expiring_approvals = RegistrationCategoryApproval.objects.filter(
             status=RegistrationCategoryApproval.Status.APPROVED,
             valid_until__gte=timezone.localdate(),
-            valid_until__lte=timezone.localdate() + timedelta(days=30),
+            valid_until__lte=timezone.localdate()
+            + timedelta(days=PortalSetting.current().dashboard_expiring_days),
         ).select_related("registration", "registration__company")
         if not request.user.has_perm("registrations.view_registrationcategoryapproval"):
             expiring_approvals = expiring_approvals.none()
@@ -207,6 +208,7 @@ class DBGIAdminSite(UnfoldAdminSite):
             "pending_end_user_count": pending_end_users.count(),
             "failed_notification_count": failed_notifications.count(),
             "expiring_approval_count": expiring_approvals.count(),
+            "expiring_days": PortalSetting.current().dashboard_expiring_days,
             "review_queue": review_queue.order_by("original_submitted_at", "id")[:5],
             "pricing_queue": pricing_queue.order_by("created_at", "id")[:5],
             "pending_end_users": pending_end_users.order_by("created_at", "id")[:5],

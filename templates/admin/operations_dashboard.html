@@ -69,7 +69,7 @@
       class="bg-white border border-base-200 p-4 rounded-default shadow-xs dark:bg-base-900 dark:border-base-700"
     >
       <div class="text-sm text-font-subtle-light dark:text-font-subtle-dark">
-        Expiring in 30 days
+        Expiring in {{ expiring_days }} days
       </div>
       <div
         class="font-semibold mt-1 text-2xl text-font-important-light dark:text-font-important-dark"
@@ -340,7 +340,7 @@
       <h2
         class="font-semibold text-font-important-light dark:text-font-important-dark"
       >
-        Approvals expiring within 30 days
+        Approvals expiring within {{ expiring_days }} days
       </h2>
     </div>
     <div class="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">

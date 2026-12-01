@@ -342,7 +342,24 @@ class PortalSettingAdmin(ModelAdmin):
                 "fields": (
                     "admin_discount_limit_percent",
                     "price_deadline_days",
+                    "price_valid_days",
+                    "renewal_extension_days",
+                    "price_expiry_reminder_days",
+                    "dashboard_expiring_days",
                     "owner_weekly_summary",
+                ),
+            },
+        ),
+        (
+            "Owner overview",
+            {
+                "description": "What the Overview page and the Monday summary email list.",
+                "fields": (
+                    "overview_upcoming_days",
+                    "overview_stuck_review_days",
+                    "overview_stuck_owner_days",
+                    "overview_thin_margin_percent",
+                    "overview_ending_days",
                 ),
             },
         ),
@@ -1077,8 +1094,10 @@ class RegistrationCategoryApprovalAdmin(ModelAdmin):
             }
             and not obj.valid_until
         ):
-            # Decision C1: approved prices last 90 days unless DBGI sets a date
-            obj.valid_until = timezone.localdate() + timedelta(days=90)
+            # Decision C1: without a date from DBGI, the Portal settings length applies
+            obj.valid_until = timezone.localdate() + timedelta(
+                days=PortalSetting.current().price_valid_days
+            )
         if "valid_until" in form.changed_data or not change:
             obj.expiry_reminder_sent_at = None
         obj.reviewed_by = request.user

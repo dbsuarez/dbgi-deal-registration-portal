@@ -4553,12 +4553,69 @@ class RegistrationApiTests(TestCase):
                 "admin_discount_limit_percent": "5.00",
                 "price_deadline_days": 7,
                 "unlisted_product_minimum_value": "1000000.00",
+                "price_valid_days": 90,
+                "renewal_extension_days": 30,
+                "price_expiry_reminder_days": 14,
+                "dashboard_expiring_days": 30,
+                "overview_upcoming_days": 14,
+                "overview_stuck_review_days": 7,
+                "overview_stuck_owner_days": 2,
+                "overview_thin_margin_percent": "5.00",
+                "overview_ending_days": 14,
             },
         )
         self.assertEqual(response.status_code, 302, response.content[:800])
         self.assertFalse(
             NotificationEventSetting.objects.get(event_type="renewal_requested").email_enabled
         )
+
+    def test_changed_portal_settings_drive_the_price_and_overview_rules(self):
+        PortalSetting.objects.update_or_create(
+            key="portal",
+            defaults={
+                "price_valid_days": 45,
+                "renewal_extension_days": 10,
+                "overview_upcoming_days": 3,
+                "overview_thin_margin_percent": Decimal("12.50"),
+                "overview_ending_days": 60,
+            },
+        )
+        deal = self.ranked_deals()[0]
+        Registration.objects.filter(pk=deal.pk).update(
+            bid_date=timezone.localdate() + timedelta(days=5)
+        )
+        self.set_landed_cost("7000.00")
+        self.make_owner()
+        approval = deal.category_approvals.get()
+        item = deal.items.get()
+        self.client.force_login(self.admin)
+        decided = self.client.post(
+            f"/api/v1/review/category-approvals/{approval.pk}/decision",
+            data=json.dumps(
+                {
+                    "version": approval.version,
+                    "status": "approved",
+                    "rationale": "Testing the settings.",
+                    "approved_prices": {str(item.pk): "7700.00"},
+                    "rank_exception_confirmed": True,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(decided.status_code, 200, decided.content)
+        body = decided.json()
+        self.assertEqual(body["valid_until"], str(timezone.localdate() + timedelta(days=45)))
+        self.assertEqual(body["price_valid_days"], 45)
+        self.assertEqual(body["renewal_extension_days"], 10)
+
+        overview = owner_overview()
+        self.assertNotIn(deal.pk, [row["registration_id"] for row in overview["upcoming_bids"]])
+        self.assertIn(deal.pk, [row["registration_id"] for row in overview["thin_margins"]])
+        self.assertIn(deal.pk, [row["registration_id"] for row in overview["prices_ending"]])
+        text = summary_text(overview)
+        self.assertIn("Bids in the next 3 days", text)
+        self.assertIn("less than 12.5% above", text)
+        self.assertIn("Prices ending in the next 60 days", text)
 
     def test_dbgi_decides_a_price_on_the_deal_page_with_rank_context(self):
         first, second, _ = self.ranked_deals()

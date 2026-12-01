@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from .models import (
     Opportunity,
+    PortalSetting,
     Product,
     ProjectOutcomeReport,
     Registration,
@@ -20,11 +21,6 @@ from .models import (
 )
 
 LIST_SIZE = 5
-UPCOMING_DAYS = 14
-STUCK_REVIEW_DAYS = 7
-STUCK_OWNER_DAYS = 2
-THIN_MARGIN_PERCENT = Decimal("5")
-ENDING_DAYS = 14
 ACTIVE_PRICES = {
     RegistrationCategoryApproval.Status.APPROVED,
     RegistrationCategoryApproval.Status.PARTIALLY_APPROVED,
@@ -113,8 +109,8 @@ def _average_discount(start, end):
     return round((listed - approved) * 100 / listed, 2) if listed else None
 
 
-def _thin_margins(today):
-    """Approved prices less than THIN_MARGIN_PERCENT above the landed cost, on open deals."""
+def _thin_margins(today, limit_percent):
+    """Approved prices less than limit_percent above the landed cost, on open deals."""
     rows = (
         RegistrationItemApproval.objects.filter(
             approved_unit_price__isnull=False,
@@ -137,7 +133,7 @@ def _thin_margins(today):
         if not cost:
             continue
         margin = (row.approved_unit_price - cost) * 100 / cost
-        if margin < THIN_MARGIN_PERCENT:
+        if margin < limit_percent:
             deal = item.registration
             thin.append(
                 {
@@ -155,6 +151,7 @@ def _thin_margins(today):
 
 def owner_overview(today=None):
     today = today or timezone.localdate()
+    rules = PortalSetting.current()
     this_month = _month_start(today)
     last_month = _previous_month_start(today)
     next_month = (this_month + timedelta(days=32)).replace(day=1)
@@ -189,7 +186,7 @@ def owner_overview(today=None):
         .filter(
             status__in=OPEN_STATUSES,
             bid_date__gte=today,
-            bid_date__lte=today + timedelta(days=UPCOMING_DAYS),
+            bid_date__lte=today + timedelta(days=rules.overview_upcoming_days),
         )
         .order_by("bid_date", "id")
     )
@@ -203,12 +200,14 @@ def owner_overview(today=None):
         _deals()
         .filter(
             status__in=WAITING_ON_DBGI,
-            updated_at__lt=now - timedelta(days=STUCK_REVIEW_DAYS),
+            updated_at__lt=now - timedelta(days=rules.overview_stuck_review_days),
         )
         .order_by("updated_at")
     )
     stuck_prices = list(
-        waiting_for_owner.filter(reviewed_at__lt=now - timedelta(days=STUCK_OWNER_DAYS))
+        waiting_for_owner.filter(
+            reviewed_at__lt=now - timedelta(days=rules.overview_stuck_owner_days)
+        )
         .select_related("registration__company")
         .order_by("reviewed_at")
     )
@@ -231,12 +230,12 @@ def owner_overview(today=None):
     )
     quarter_won = quarter_reports.filter(outcome=ProjectOutcomeReport.Outcome.WON).count()
     quarter_lost = quarter_reports.filter(outcome=ProjectOutcomeReport.Outcome.LOST).count()
-    thin = _thin_margins(today)
+    thin = _thin_margins(today, rules.overview_thin_margin_percent)
     ending = list(
         RegistrationCategoryApproval.objects.filter(
             status__in=ACTIVE_PRICES,
             valid_until__gte=today,
-            valid_until__lte=today + timedelta(days=ENDING_DAYS),
+            valid_until__lte=today + timedelta(days=rules.overview_ending_days),
             registration__status__in=OPEN_STATUSES,
             registration__bid_date__gte=today,
         )
@@ -279,6 +278,7 @@ def owner_overview(today=None):
             "pipeline_value": sum((deal_value(deal) for deal in pipeline), Decimal("0.00")),
             "pipeline_deals": pipeline.count(),
         },
+        "upcoming_days": rules.overview_upcoming_days,
         "upcoming_bids": [
             deal_row(
                 deal,
@@ -335,7 +335,8 @@ def owner_overview(today=None):
         },
         "thin_margins": thin[:LIST_SIZE],
         "thin_margins_more": max(len(thin) - LIST_SIZE, 0),
-        "thin_margin_percent": THIN_MARGIN_PERCENT,
+        "thin_margin_percent": rules.overview_thin_margin_percent,
+        "ending_days": rules.overview_ending_days,
         "prices_ending": [
             deal_row(
                 approval.registration,
@@ -371,7 +372,7 @@ def summary_text(overview):
         f"- Pipeline: {month['pipeline_deals']} open deal(s), "
         f"worth {money(month['pipeline_value'])}",
         "",
-        f"Bids in the next {UPCOMING_DAYS} days: {bids}",
+        f"Bids in the next {overview['upcoming_days']} days: {bids}",
     ]
     for row in overview["upcoming_bids"]:
         note = "" if row["price_decided"] else "  (price not decided yet)"
@@ -395,9 +396,10 @@ def summary_text(overview):
         + " last month",
     ]
     if overview["thin_margins"]:
+        thin_limit = f"{overview['thin_margin_percent'].normalize():f}"
         lines += [
             "",
-            f"Thin margins (less than {overview['thin_margin_percent']}% above landed cost):",
+            f"Thin margins (less than {thin_limit}% above landed cost):",
         ]
         lines += [
             f"- {row['company_name']}, {row['product']}: {money(row['approved_price'])} "
@@ -405,7 +407,7 @@ def summary_text(overview):
             for row in overview["thin_margins"]
         ]
     if overview["prices_ending"]:
-        lines += ["", f"Prices ending in the next {ENDING_DAYS} days, still bidding:"]
+        lines += ["", f"Prices ending in the next {overview['ending_days']} days, still bidding:"]
         lines += [
             f"- {row['valid_until']:%Y-%m-%d} {row['company_name']}: {row['category']}"
             for row in overview["prices_ending"]

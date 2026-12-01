@@ -1363,6 +1363,77 @@ class PortalSetting(models.Model):
             "change. Default: 365 (1 year)."
         ),
     )
+    price_valid_days = models.PositiveSmallIntegerField(
+        "days an approved price stays valid",
+        default=90,
+        validators=[MinValueValidator(1), MaxValueValidator(730)],
+        help_text="Used when DBGI leaves the validity date empty. Default: 90.",
+    )
+    renewal_extension_days = models.PositiveSmallIntegerField(
+        "days a price renewal adds",
+        default=30,
+        validators=[MinValueValidator(1), MaxValueValidator(365)],
+        help_text=(
+            "Counted from the current end date, or from today if the price has ended. Default: 30."
+        ),
+    )
+    price_expiry_reminder_days = models.PositiveSmallIntegerField(
+        "reminder, days before a price ends",
+        default=14,
+        validators=[MinValueValidator(1), MaxValueValidator(60)],
+        help_text=(
+            "Partners get a reminder this many days before an approved price ends. Default: 14."
+        ),
+    )
+    dashboard_expiring_days = models.PositiveSmallIntegerField(
+        "admin dashboard: days ahead for expiring approvals",
+        default=30,
+        validators=[MinValueValidator(1), MaxValueValidator(180)],
+        help_text=(
+            "The Django Admin dashboard lists approved prices ending within this many days. "
+            "Default: 30."
+        ),
+    )
+    overview_upcoming_days = models.PositiveSmallIntegerField(
+        "overview: days ahead for upcoming bids",
+        default=14,
+        validators=[MinValueValidator(1), MaxValueValidator(90)],
+        help_text=(
+            "The owner's overview and Monday email list bids within this many days. Default: 14."
+        ),
+    )
+    overview_stuck_review_days = models.PositiveSmallIntegerField(
+        "overview: days before a review counts as stuck",
+        default=7,
+        validators=[MinValueValidator(1), MaxValueValidator(60)],
+        help_text="A deal waiting for DBGI review longer than this is listed as stuck. Default: 7.",
+    )
+    overview_stuck_owner_days = models.PositiveSmallIntegerField(
+        "overview: days before an owner approval counts as stuck",
+        default=2,
+        validators=[MinValueValidator(1), MaxValueValidator(30)],
+        help_text="A price waiting for the owner longer than this is listed as stuck. Default: 2.",
+    )
+    overview_thin_margin_percent = models.DecimalField(
+        "overview: thin margin limit (%)",
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal("5.00"),
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text=(
+            "Approved prices less than this far above the landed cost are listed as thin "
+            "margins. Default: 5."
+        ),
+    )
+    overview_ending_days = models.PositiveSmallIntegerField(
+        "overview: days ahead for prices ending soon",
+        default=14,
+        validators=[MinValueValidator(1), MaxValueValidator(90)],
+        help_text=(
+            "Approved prices ending within this many days, on deals still bidding, are listed. "
+            "Default: 14."
+        ),
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

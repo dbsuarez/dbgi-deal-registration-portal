@@ -3,11 +3,13 @@
 Read this first in a new session, then do the task you were given. Keep it to one page. Update it at the end of every
 finished task (state, next steps, pitfalls). Use roles, never people's names.
 
-Last updated: 2026-11-23
+Last updated: 2026-12-01
 
 ## Current state
 
-- Code: GitHub `main` is current. Local, GitHub, and the server match.
+- **Not committed or deployed (2026-12-01):** the former fixed rule values (price validity, renewal days, price
+  reminder, dashboard window, owner overview limits) are now Portal settings, same defaults, migration 0048.
+  Before that change, local, GitHub `main`, and the server matched.
 - Live at **https://deals.dbgi.ph** (also `http://187.127.124.78:8081`), Hostinger KVM4 VPS, folder `/opt/dbgi-portal`,
   compose file `docker-compose.test-server.yml`. This server is the permanent home.
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
@@ -15,7 +17,7 @@ Last updated: 2026-11-23
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive
   (30 days). See `docs/TECHNICAL_INFRASTRUCTURE_PROPOSAL_2026-10-21.md`.
 - One snapshot on the server: **"Before practice"**. Restore it before each practice session.
-- Tests: backend 187 (4 skipped), Playwright 38, Vitest 12. Ruff, tsc, lint clean.
+- Tests: backend 188 (4 skipped), Playwright 38, Vitest 12. Ruff, tsc, lint clean.
 
 ## Next
 
@@ -23,8 +25,8 @@ Last updated: 2026-11-23
 2. Go-live when testing ends: debug off, remove `DJANGO_ALLOW_HTTP_COOKIES`, new secret key and passwords, clean data,
    decide on a separate practice copy. The server is shared and its root user can read everything; DBGI must accept
    that before real data goes in.
-3. DBGI's real program rules may change defaults (5% admin discount limit, 1,000,000 unlisted minimum). Most are
-   settings in Django Admin, not code.
+3. Get DBGI's answers on `docs/guides/Decision Questions/Portal Settings to Confirm.docx` (one page; built by
+   `build_settings_sheet.py`), then set changed values in Django Admin, Portal settings.
 
 ## How to work here
 

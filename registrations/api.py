@@ -296,8 +296,11 @@ class CategoryApprovalOutput(Schema):
     rank_text: str | None = None
     project_prices: list[dict] = Field(default_factory=list)
     price_warnings: list[str] = Field(default_factory=list)
-    # DBGI only: the discount limit, whether this user is the owner, each product's landed cost,
-    # and the admin's proposal while it waits for the owner.
+    renewal_extension_days: int
+    # DBGI only: how long a price stays valid without a date, the discount limit, whether
+    # this user is the owner, each product's landed cost, and the admin's proposal while it
+    # waits for the owner.
+    price_valid_days: int | None = None
     discount_limit_percent: Decimal | None = None
     is_owner: bool = False
     item_costs: list[dict] = Field(default_factory=list)
@@ -1395,8 +1398,10 @@ def _dbgi_price_context(approval, user):
         .values_list("pk", "landed_cost")
     )
     waiting = approval.status == RegistrationCategoryApproval.Status.OWNER_REVIEW
+    current = PortalSetting.current()
     return {
-        "discount_limit_percent": PortalSetting.current().admin_discount_limit_percent,
+        "price_valid_days": current.price_valid_days,
+        "discount_limit_percent": current.admin_discount_limit_percent,
         "is_owner": user.is_price_owner,
         "item_costs": [
             {
@@ -1466,6 +1471,7 @@ def _serialize_category_approval(approval, user=None, warnings=None):
             project_price_rows(approval.registration) if user and user.is_dbgi_admin else []
         ),
         "price_warnings": warnings or [],
+        "renewal_extension_days": PortalSetting.current().renewal_extension_days,
         **_dbgi_price_context(approval, user),
         "id": approval.pk,
         "category": approval.category,
@@ -3705,8 +3711,10 @@ def decide_category_approval(request, approval_id: int, payload: CategoryApprova
             RegistrationCategoryApproval.Status.PARTIALLY_APPROVED,
         }:
             if not payload.valid_until:
-                # Decision C1: approved prices are valid for 90 days unless DBGI sets a date
-                payload.valid_until = timezone.localdate() + timedelta(days=90)
+                # Decision C1: without a date from DBGI, the Portal settings length applies
+                payload.valid_until = timezone.localdate() + timedelta(
+                    days=PortalSetting.current().price_valid_days
+                )
             if payload.valid_until < timezone.localdate():
                 return Status(
                     400,
@@ -3996,7 +4004,9 @@ def decide_price_renewal(request, renewal_id: int, payload: RenewalDecisionInput
                 else today
             )
             renewal.status = PriceApprovalRenewal.Status.APPROVED
-            renewal.new_valid_until = base_date + timedelta(days=30)
+            renewal.new_valid_until = base_date + timedelta(
+                days=PortalSetting.current().renewal_extension_days
+            )
             approval.valid_until = renewal.new_valid_until
             approval.expiry_reminder_sent_at = None
             approval.version += 1

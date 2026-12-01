@@ -387,7 +387,9 @@ export type CategoryApproval = {
     price: string;
   }[];
   price_warnings?: string[];
+  renewal_extension_days: number;
   // DBGI only.
+  price_valid_days?: number | null;
   discount_limit_percent?: string | null;
   is_owner?: boolean;
   item_costs?: {
@@ -449,6 +451,7 @@ export type OwnerOverview = {
     pipeline_value: string;
     pipeline_deals: number;
   };
+  upcoming_days: number;
   upcoming_bids: (OverviewDeal & {
     bid_date: string;
     price_decided: boolean;
@@ -472,6 +475,7 @@ export type OwnerOverview = {
   })[];
   thin_margins_more: number;
   thin_margin_percent: string;
+  ending_days: number;
   prices_ending: (OverviewDeal & {
     category: string;
     valid_until: string;

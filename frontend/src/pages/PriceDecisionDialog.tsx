@@ -399,7 +399,7 @@ export default function PriceDecisionDialog({
                   value={validUntil}
                   onChange={setValidUntil}
                   required={false}
-                  helperText="Leave it empty for 90 days from today."
+                  helperText={`Leave it empty for ${approval?.price_valid_days} days from today.`}
                 />
               </>
             )}

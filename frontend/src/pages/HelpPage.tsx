@@ -157,7 +157,7 @@ const adminScenarios: PracticeScenario[] = [
     steps: [
       "Open the registration and select Decide price.",
       "Type the approved price. The box shows the landed cost and the discount from the list price.",
-      "Up to the admin limit (5%), the price is approved when you save.",
+      "Up to the admin discount limit (5% unless DBGI changed it), the price is approved when you save.",
       "Above the limit, saving sends it to the owner. The owner opens Owner approvals, then the deal, and decides it.",
     ],
     expected:

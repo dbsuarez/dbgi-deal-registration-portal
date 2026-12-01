@@ -25,8 +25,6 @@ from .models import (
 )
 from .notifications import notify_company_users, notify_dbgi_admins, notify_dbgi_price_deadline
 
-PRICE_REMINDER_DAYS_BEFORE = 14  # decision C1
-
 UNCONFIRMED_STATUSES = {
     Registration.Status.SUBMITTED,
     Registration.Status.UNDER_REVIEW,
@@ -181,7 +179,7 @@ def process_deadlines(now=None):
                     ),
                 )
             summary.hold_reminders += 1
-    # C1: approved prices that expire within 14 days
+    # C1: approved prices that expire soon
     today = timezone.localtime(now).date()
     expiring = RegistrationCategoryApproval.objects.filter(
         status__in=(
@@ -189,7 +187,7 @@ def process_deadlines(now=None):
             RegistrationCategoryApproval.Status.PARTIALLY_APPROVED,
         ),
         valid_until__gte=today,
-        valid_until__lte=today + timedelta(days=PRICE_REMINDER_DAYS_BEFORE),
+        valid_until__lte=today + timedelta(days=settings.price_expiry_reminder_days),
         expiry_reminder_sent_at__isnull=True,
     ).exclude(registration__status=Registration.Status.CLOSED)
     for pk in expiring.values_list("pk", flat=True):
