@@ -3,7 +3,7 @@
 Read this first in a new session, then do the task you were given. Keep it to one page. Update it at the end of every
 finished task (state, next steps, pitfalls). Use roles, never people's names.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ## Current state
 
@@ -12,6 +12,9 @@ Last updated: 2026-12-01
   `backups/predeploy-2026-12-01/` (removed by the backup job after 14 days).
 - Live at **https://deals.dbgi.ph** (also `http://187.127.124.78:8081`), Hostinger KVM4 VPS, folder `/opt/dbgi-portal`,
   compose file `docker-compose.test-server.yml`. This server is the permanent home.
+- Slow admin (2026-12-02): the route from the office PC to the server is slow (about 4 KB/s), not Django (pages build
+  in under 1 s). nginx now gzips `/admin/` pages and caches `/admin/jsi18n/` for a day (commits 1eb458b, 2016d2f,
+  95994ed, deployed; only `nginx.conf` changed). Server CPU steal was 20 to 38%; ask Hostinger if it persists.
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive
