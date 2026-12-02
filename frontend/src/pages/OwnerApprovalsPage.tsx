@@ -1,9 +1,7 @@
 import {
   Alert,
-  Box,
   Button,
   Checkbox,
-  CircularProgress,
   Container,
   FormControlLabel,
   Link,
@@ -27,6 +25,7 @@ import {
   type OwnerApproval,
 } from "../api";
 import { useSession } from "../session";
+import { TableSkeleton } from "../components/LoadingSkeletons";
 
 const moneyCell = {
   textAlign: "right" as const,
@@ -326,9 +325,9 @@ export default function OwnerApprovalsPage() {
       ))}
       {error && <Alert severity="error">{error}</Alert>}
       {!rows && !error && (
-        <Box>
-          <CircularProgress aria-label="Loading" />
-        </Box>
+        <Paper>
+          <TableSkeleton columns={5} label="Loading approvals" />
+        </Paper>
       )}
       {rows && rows.length === 0 && (
         <Alert severity="info">Nothing is waiting for approval.</Alert>

@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   Container,
   Grid,
   Link,
@@ -20,6 +19,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 
 import { getOwnerOverview, type OwnerOverview } from "../api";
+import { PageSkeleton } from "../components/LoadingSkeletons";
 
 const moneyCell = {
   textAlign: "right" as const,
@@ -122,11 +122,7 @@ export default function OwnerOverviewPage() {
       </Container>
     );
   if (!data)
-    return (
-      <Container sx={{ py: 4 }}>
-        <CircularProgress aria-label="Loading" />
-      </Container>
-    );
+    return <PageSkeleton label="Loading overview" />;
 
   const month = data.month;
   return (

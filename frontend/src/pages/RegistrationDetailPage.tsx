@@ -7,7 +7,6 @@ import {
   Breadcrumbs,
   Button,
   Chip,
-  CircularProgress,
   Container,
   Divider,
   Dialog,
@@ -73,6 +72,7 @@ import ProjectStatusDialog from "./ProjectStatusDialog";
 import ReopenDealDialog from "./ReopenDealDialog";
 import RepeatOrdersSection from "./RepeatOrdersSection";
 import SplitDealDialog from "./SplitDealDialog";
+import { DetailSkeleton } from "../components/LoadingSkeletons";
 
 const moneyCell = {
   textAlign: "right" as const,
@@ -463,11 +463,7 @@ export default function RegistrationDetailPage() {
     );
 
   if (!registration)
-    return (
-      <Box sx={{ display: "grid", minHeight: 400, placeItems: "center" }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <DetailSkeleton label="Loading registration" />;
 
   const isPendingReview = [
     "submitted",

@@ -1,10 +1,8 @@
 import {
   Alert,
-  Box,
   Breadcrumbs,
   Button,
   Chip,
-  CircularProgress,
   Container,
   Link,
   Paper,
@@ -26,6 +24,7 @@ import {
   type NotificationPage,
 } from "../api";
 import { useSession } from "../session";
+import { TableSkeleton } from "../components/LoadingSkeletons";
 
 function formatTimestamp(value: string) {
   return new Date(value).toLocaleString("sv-SE", {
@@ -94,9 +93,7 @@ export default function NotificationsPage() {
       )}
       <Paper>
         {loading ? (
-          <Box sx={{ display: "grid", minHeight: 320, placeItems: "center" }}>
-            <CircularProgress aria-label="Loading notifications" />
-          </Box>
+          <TableSkeleton columns={5} label="Loading notifications" />
         ) : (
           <TableContainer sx={{ minHeight: 320 }}>
             <Table>

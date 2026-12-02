@@ -3,7 +3,6 @@ import {
   AppBar,
   Box,
   Button,
-  CircularProgress,
   Menu,
   MenuItem,
   Stack,
@@ -17,6 +16,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { getSession, logoutSession, type Session } from "./api";
 import { SessionContext } from "./session";
+import { PageSkeleton } from "./components/LoadingSkeletons";
 
 const RegistrationListPage = lazy(() => import("./pages/RegistrationListPage"));
 const RegistrationDetailPage = lazy(
@@ -78,9 +78,7 @@ function App() {
 
   if (!session) {
     return (
-      <Box sx={{ display: "grid", minHeight: "100vh", placeItems: "center" }}>
-        <CircularProgress aria-label="Loading portal" />
-      </Box>
+      <PageSkeleton label="Loading portal" />
     );
   }
 
@@ -198,13 +196,7 @@ function App() {
           )}
           <Box component="main" sx={{ flexGrow: 1 }}>
             <Suspense
-              fallback={
-                <Box
-                  sx={{ display: "grid", minHeight: 400, placeItems: "center" }}
-                >
-                  <CircularProgress aria-label="Loading page" />
-                </Box>
-              }
+              fallback={<PageSkeleton label="Loading page" />}
             >
               <Routes>
                 {/* The owner's home is his Overview; the full deal list is always at /deals/. */}
