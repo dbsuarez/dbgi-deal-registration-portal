@@ -15,6 +15,8 @@ Last updated: 2026-12-02
 - Slow admin (2026-12-02): the route from the office PC to the server is slow (about 4 KB/s), not Django (pages build
   in under 1 s). nginx now gzips `/admin/` pages and caches `/admin/jsi18n/` for a day (commits 1eb458b, 2016d2f,
   95994ed, deployed; only `nginx.conf` changed). Server CPU steal was 20 to 38%; ask Hostinger if it persists.
+- Loading screens (2026-12-02, commit dc2e08c, deployed): pages show skeleton placeholders instead of spinners
+  (`frontend/src/components/LoadingSkeletons.tsx`: TableSkeleton, PageSkeleton, DetailSkeleton). Use them for new pages.
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive
