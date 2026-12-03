@@ -17,6 +17,9 @@ Last updated: 2026-12-02
   95994ed, deployed; only `nginx.conf` changed). Server CPU steal was 20 to 38%; ask Hostinger if it persists.
 - Loading screens (2026-12-02, commit dc2e08c, deployed): pages show skeleton placeholders instead of spinners
   (`frontend/src/components/LoadingSkeletons.tsx`: TableSkeleton, PageSkeleton, DetailSkeleton). Use them for new pages.
+- Notifications (2026-12-03, commit f161e70, deployed): the top-bar bell shows the unread count, checks every minute and
+  on focus, pops a message when the count rises, and puts the count in the tab title
+  (`frontend/src/components/NotificationBell.tsx`). Notifications, Help and Log out are icon buttons with tooltips.
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive
