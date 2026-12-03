@@ -58,7 +58,19 @@ type GroupRow = {
   scope_name: string;
   participant_count: number;
 };
-type GridRow = (RankingRow & { isGroup?: false }) | GroupRow;
+// The line of column names repeated under each project heading.
+type SubHeaderRow = {
+  id: string;
+  isSubHeader: true;
+  isGroup?: false;
+  scope_id: number;
+};
+type EntryRow = RankingRow & { isGroup?: false; isSubHeader?: false };
+type GridRow = EntryRow | (GroupRow & { isSubHeader?: false }) | SubHeaderRow;
+
+function isEntry(row: GridRow): row is EntryRow {
+  return !row.isGroup && !row.isSubHeader;
+}
 
 function formatDateTime(value: string) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -218,6 +230,11 @@ export default function OpportunityRankingsPage() {
           scope_name: row.scope_name,
           participant_count: row.participant_count,
         });
+        result.push({
+          id: `columns-${row.scope_id}`,
+          isSubHeader: true,
+          scope_id: row.scope_id,
+        });
       }
       result.push(row);
     }
@@ -271,7 +288,7 @@ export default function OpportunityRankingsPage() {
                 </Button>
               )}
             </Stack>
-          ) : row.is_tied ? (
+          ) : !isEntry(row) ? null : row.is_tied ? (
             `Tied ${row.rank}`
           ) : row.tie_decided ? (
             `${row.rank} (tie decided)`
@@ -296,7 +313,7 @@ export default function OpportunityRankingsPage() {
         minWidth: 150,
         sortable: false,
         renderCell: ({ row }) =>
-          row.isGroup ? null : (
+          !isEntry(row) ? null : (
             <Link href={`/registrations/${row.registration_id}/`}>
               {row.reference}
             </Link>
@@ -318,7 +335,7 @@ export default function OpportunityRankingsPage() {
               minWidth: 130,
               sortable: false,
               renderCell: ({ row }: { row: GridRow }) =>
-                !row.isGroup && (row.is_tied || row.tie_decided) ? (
+                isEntry(row) && (row.is_tied || row.tie_decided) ? (
                   <Button size="small" onClick={() => openTie(row)}>
                     {row.is_tied ? "Decide tie" : "Change"}
                   </Button>
@@ -329,7 +346,25 @@ export default function OpportunityRankingsPage() {
     ];
     // The project heading runs across the whole table.
     list[0].colSpan = (_value, row) => (row.isGroup ? list.length : 1);
-    return list;
+    // Under each heading the column names repeat, so every project reads like a small table of its own.
+    return list.map((column) => ({
+      ...column,
+      renderCell: (params) =>
+        params.row.isSubHeader ? (
+          <Typography
+            component="span"
+            variant="body2"
+            fontWeight={700}
+            color="text.secondary"
+          >
+            {column.headerName}
+          </Typography>
+        ) : column.renderCell ? (
+          column.renderCell(params)
+        ) : (
+          (params.formattedValue ?? params.value)
+        ),
+    }));
   }, [session.is_dbgi_admin, tiesOrdered, openTie]);
 
   const arrangeColumns = settings.arrange;
@@ -400,6 +435,7 @@ export default function OpportunityRankingsPage() {
             rows={gridRows}
             columns={arrangedColumns}
             {...settings.gridProps}
+            columnHeaderHeight={0}
             onColumnOrderChange={({ oldIndex, targetIndex }) =>
               settings.moveColumn(arrangedColumns, oldIndex, targetIndex)
             }
@@ -409,7 +445,11 @@ export default function OpportunityRankingsPage() {
             hideFooter
             disableColumnMenu
             getRowClassName={({ row }) =>
-              row.isGroup ? "project-heading-row" : ""
+              row.isGroup
+                ? "project-heading-row"
+                : row.isSubHeader
+                  ? "project-columns-row"
+                  : ""
             }
             disableRowSelectionOnClick
             autoHeight
@@ -424,6 +464,13 @@ export default function OpportunityRankingsPage() {
                 borderColor: "primary.main",
               },
               "& .project-heading-row:hover": { bgcolor: "action.hover" },
+              "& .project-columns-row": {
+                borderBottom: 1,
+                borderColor: "divider",
+                minHeight: "36px !important",
+                maxHeight: "36px !important",
+              },
+              "& .project-columns-row:hover": { bgcolor: "transparent" },
               "& .project-heading-cell": {
                 justifyContent: "flex-start",
                 textAlign: "left",

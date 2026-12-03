@@ -913,6 +913,10 @@ test("DBGI administrator can view opportunity rankings", async ({ page }) => {
     page.getByText("Quezon City Public Schools Printer Procurement 2027"),
   ).toBeVisible();
   await expect(page.getByText("2 companies")).toBeVisible();
+  // The column names repeat under the project heading.
+  const columnsRow = page.locator(".project-columns-row");
+  await expect(columnsRow).toContainText("Rank");
+  await expect(columnsRow).toContainText("Company");
   await expect(page.locator(".project-heading-cell")).toHaveCSS(
     "justify-content",
     "flex-start",

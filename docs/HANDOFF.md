@@ -43,7 +43,8 @@ Last updated: 2026-12-03
 - Rankings (2026-12-03): each project is a heading row (opportunity, scope, company count, Merge) above its ranked
   companies, and the table has the same settings as the deal list (Columns, Density, Text size, Export; saved per person
   under `dbgi-rankings-grid:<username>`). Both tables share `src/gridSettings.ts` (hook `useGridSettings`) and
-  `components/GridSettingsToolbar.tsx`. Rankings columns are not sortable or filterable (heading rows would break it).
+  `components/GridSettingsToolbar.tsx`. Under each heading a row repeats the column names (the grid's own header is hidden, so column widths cannot be
+  dragged there; the Columns button still works). Rankings columns are not sortable or filterable.
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`). Not committed or deployed yet.
