@@ -24,6 +24,8 @@ Last updated: 2026-12-02
 - Six practice pairs (pair 6: Dante's IT Avenue account and `partner.test` of Test Partner Co, end-user Baguio).
   Two snapshots named **"Before practice"** on the server: restore the newest (2026-12-01 15:10, patched to have all
   six pairs) before each practice session.
+- Practice sheets refreshed 2026-12-03: new within-limit discount step (9500), unlisted-product cases 5 and 6 now meet
+  the 1,000,000 minimum, and the email note is corrected. Reprint both sheets.
 - Tests: backend 188 (4 skipped), Playwright 38, Vitest 12. Ruff, tsc, lint clean.
 
 ## Next
