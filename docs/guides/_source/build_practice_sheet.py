@@ -153,6 +153,7 @@ def build():
             ["3", "Techno Pro", "None Can Beat", "City Government of Davao"],
             ["4", "Northpoint Systems", "Bluewave Trading", "City Government of Iligan"],
             ["5", "Summit Office Solutions", "Harbor Tech Supply", "City Government of Dumaguete"],
+            ["6", "IT Avenue", "Test Partner Co", "City Government of Baguio"],
         ],
         [34, 100, 100, TEXT_WIDTH - 234],
     )

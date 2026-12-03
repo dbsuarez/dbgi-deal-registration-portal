@@ -21,8 +21,9 @@ Last updated: 2026-12-02
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive
   (30 days). See `docs/TECHNICAL_INFRASTRUCTURE_PROPOSAL_2026-10-21.md`.
-- Five practice pairs. Two snapshots named **"Before practice"** on the server: restore the newest (2026-12-01
-  15:10, has all five pairs) before each practice session.
+- Six practice pairs (pair 6: Dante's IT Avenue account and `partner.test` of Test Partner Co, end-user Baguio).
+  Two snapshots named **"Before practice"** on the server: restore the newest (2026-12-01 15:10, patched to have all
+  six pairs) before each practice session.
 - Tests: backend 188 (4 skipped), Playwright 38, Vitest 12. Ruff, tsc, lint clean.
 
 ## Next
