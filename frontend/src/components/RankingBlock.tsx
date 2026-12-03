@@ -131,6 +131,8 @@ export default function RankingBlock({
           size="small"
           aria-label={`Ranking for ${title}, ${ranking.scope_name}`}
           sx={{
+            // One fixed layout, so the columns line up from one project to the next.
+            tableLayout: "fixed",
             "& .MuiTableCell-root": { fontSize: "inherit", py: padding },
           }}
         >
@@ -139,10 +141,14 @@ export default function RankingBlock({
               <TableCell align="right" sx={{ width: 150 }}>
                 Rank
               </TableCell>
-              {isAdmin && <TableCell>Company</TableCell>}
-              <TableCell>Registration</TableCell>
+              {isAdmin && <TableCell sx={{ width: "34%" }}>Company</TableCell>}
+              <TableCell sx={{ width: isAdmin ? "22%" : "40%" }}>
+                Registration
+              </TableCell>
               <TableCell>Eligible since</TableCell>
-              {isAdmin && tiesOrdered && <TableCell>Tie</TableCell>}
+              {isAdmin && tiesOrdered && (
+                <TableCell sx={{ width: 150 }}>Tie</TableCell>
+              )}
             </TableRow>
           </TableHead>
           <TableBody>

@@ -255,8 +255,23 @@ class RegistrationListItem(Schema):
     version: int
 
 
+class RegistrationGroup(Schema):
+    """DBGI only: the deals of one project (or the deals not linked to a project yet)."""
+
+    opportunity_id: int | None
+    project_name: str | None
+    end_user_name: str | None
+    project_status: str | None
+    project_status_label: str | None
+    won_by_company_name: str | None
+    needs_action_count: int
+    items: list[RegistrationListItem]
+
+
 class RegistrationListResponse(Schema):
     items: list[RegistrationListItem]
+    # With group_by_project the deals come in `groups` and `total` counts the projects.
+    groups: list[RegistrationGroup] = Field(default_factory=list)
     total: int
     # DBGI admins only: how many deals have something waiting, whatever the filters.
     needs_action_total: int = 0
@@ -1818,6 +1833,63 @@ def _attention_by_deal(registration_ids, user):
     return found
 
 
+def _grouped_registration_page(user, queryset, page, page_size, needs_action_total, grand_total):
+    """DBGI only: one page of projects, each with all of its deals that match the filters. Projects
+    are paged (never split across pages); deals not linked to a project come last as one group."""
+    opportunity_id = "opportunity_scope__opportunity_id"
+    keys = list(
+        queryset.order_by(
+            F("opportunity_scope__opportunity__title").asc(nulls_last=True), opportunity_id
+        )
+        .values_list(opportunity_id, "opportunity_scope__opportunity__title")
+        .distinct()
+    )
+    start = (page - 1) * page_size
+    page_ids = [key[0] for key in keys[start : start + page_size]]
+    linked_ids = [value for value in page_ids if value is not None]
+    wanted = Q(**{f"{opportunity_id}__in": linked_ids})
+    if None in page_ids:
+        wanted |= Q(opportunity_scope__isnull=True)
+    deals = list(queryset.filter(wanted).order_by("original_submitted_at", "id"))
+    attention = _attention_by_deal([deal.pk for deal in deals], user)
+    by_project = {}
+    for deal in deals:
+        by_project.setdefault(
+            deal.opportunity_scope.opportunity_id if deal.opportunity_scope_id else None, []
+        ).append(deal)
+    groups = []
+    for project_id in page_ids:
+        members = by_project.get(project_id, [])
+        if not members:
+            continue
+        opportunity = members[0].opportunity_scope.opportunity if project_id else None
+        winner = opportunity.won_by_company if opportunity else None
+        items = [_serialize_registration(deal, user, attention.get(deal.pk)) for deal in members]
+        groups.append(
+            {
+                "opportunity_id": project_id,
+                "project_name": opportunity.title if opportunity else None,
+                "end_user_name": opportunity.end_user_name if opportunity else None,
+                "project_status": opportunity.project_status if opportunity else None,
+                "project_status_label": (
+                    opportunity.get_project_status_display() if opportunity else None
+                ),
+                "won_by_company_name": winner.name if winner else None,
+                "needs_action_count": sum(1 for item in items if item["needs_action"]),
+                "items": items,
+            }
+        )
+    return {
+        "items": [],
+        "groups": groups,
+        "total": len(keys),
+        "needs_action_total": needs_action_total,
+        "page": page,
+        "page_size": page_size,
+        "grand_total": grand_total,
+    }
+
+
 @api.get(
     "/registrations",
     auth=django_auth,
@@ -1856,6 +1928,7 @@ def list_registrations(
         "-opportunity_scope__opportunity__title",
     ] = "-created_at",
     needs_action: bool = False,
+    group_by_project: bool = False,
 ):
     if page < 1 or page_size < 1 or page_size > 100:
         return Status(
@@ -1901,6 +1974,10 @@ def list_registrations(
         )
     )["total"] or Decimal("0.00")
     start = (page - 1) * page_size
+    if group_by_project and is_admin:
+        return _grouped_registration_page(
+            request.user, queryset, page, page_size, needs_action_total, grand_total
+        )
     # Deals of one project stay together, in the order they were submitted.
     ordering = (
         [sort, "opportunity_scope__opportunity_id", "original_submitted_at", "id"]

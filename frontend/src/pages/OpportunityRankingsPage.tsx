@@ -1,6 +1,5 @@
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
@@ -19,8 +18,6 @@ import {
   List,
   ListItem,
   ListItemText,
-  Menu,
-  MenuItem,
   Stack,
   TablePagination,
   TextField,
@@ -34,7 +31,7 @@ import {
   type OpportunityRanking,
   type RankingEntry,
 } from "../api";
-import { TextSizeSelector } from "../components/GridSettingsToolbar";
+import BlockViewToolbar from "../components/BlockViewToolbar";
 import RankingBlock from "../components/RankingBlock";
 import { formatRankingTime, rankLabel } from "../rankingFormat";
 import { TextSizeContext, useGridSettings } from "../gridSettings";
@@ -190,8 +187,6 @@ export default function OpportunityRankingsPage() {
       return next;
     });
 
-  const [densityAnchor, setDensityAnchor] = useState<null | HTMLElement>(null);
-
   // The rankings on this page as a spreadsheet-ready file.
   const exportCsv = () => {
     const quote = (value: string | number) =>
@@ -288,74 +283,18 @@ export default function OpportunityRankingsPage() {
 
       {error && <Alert severity="error">{error}</Alert>}
       <TextSizeContext.Provider value={settings.textSizeContext}>
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          flexWrap="wrap"
-          alignItems="center"
-          sx={{ mb: 2 }}
-        >
-          <Button
-            size="small"
-            onClick={() => setCollapsed(new Set())}
-            disabled={collapsed.size === 0}
-          >
-            Expand all
-          </Button>
-          <Button
-            size="small"
-            onClick={() =>
-              setCollapsed(new Set(rankings.map((ranking) => ranking.scope_id)))
-            }
-            disabled={
-              rankings.length === 0 || collapsed.size === rankings.length
-            }
-          >
-            Collapse all
-          </Button>
-          <Button
-            size="small"
-            aria-haspopup="menu"
-            onClick={(event) => setDensityAnchor(event.currentTarget)}
-          >
-            Density
-          </Button>
-          <Menu
-            anchorEl={densityAnchor}
-            open={Boolean(densityAnchor)}
-            onClose={() => setDensityAnchor(null)}
-            MenuListProps={{ "aria-label": "Density of the tables" }}
-          >
-            {(
-              [
-                ["compact", "Compact"],
-                ["standard", "Standard"],
-                ["comfortable", "Comfortable"],
-              ] as const
-            ).map(([value, label]) => (
-              <MenuItem
-                key={value}
-                selected={settings.gridProps.density === value}
-                onClick={() => {
-                  settings.gridProps.onDensityChange(value);
-                  setDensityAnchor(null);
-                }}
-              >
-                {label}
-              </MenuItem>
-            ))}
-          </Menu>
-          <TextSizeSelector />
-          <Button
-            size="small"
-            startIcon={<FileDownloadOutlinedIcon />}
-            disabled={rankings.length === 0}
-            onClick={exportCsv}
-          >
-            Export
-          </Button>
-        </Stack>
+        <BlockViewToolbar
+          density={settings.gridProps.density}
+          onDensityChange={settings.gridProps.onDensityChange}
+          onExpandAll={() => setCollapsed(new Set())}
+          onCollapseAll={() =>
+            setCollapsed(new Set(rankings.map((ranking) => ranking.scope_id)))
+          }
+          canExpand={collapsed.size > 0}
+          canCollapse={rankings.length > 0 && collapsed.size < rankings.length}
+          onExport={exportCsv}
+          exportDisabled={rankings.length === 0}
+        />
         {rankings.length === 0 && !loading && !error && (
           <Alert severity="info">No confirmed rankings are available.</Alert>
         )}

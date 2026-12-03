@@ -92,7 +92,7 @@ describe("App", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows what waits for a DBGI admin, who won, and remembers the text size", async () => {
+  it("groups a DBGI admin's deals by project and remembers the display settings", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
@@ -102,28 +102,43 @@ describe("App", () => {
           : url.includes("/api/v1/session")
             ? { ...session, username: "admin-a", is_dbgi_admin: true }
             : {
-                items: [
+                items: [],
+                groups: [
                   {
-                    id: 2,
-                    reference: "DBGI-000002",
-                    project_title: "Provincial printer project",
-                    company_name: "South Dealer",
-                    end_user_name: "Sample province",
-                    status: "eligible_matched",
-                    status_label: "Registered",
-                    needs_review: false,
-                    needs_action: ["Close this deal"],
-                    won_by_company_name: "North Dealer",
-                    project_name: "Provincial printers",
                     opportunity_id: 7,
-                    created_at: "2026-10-19T01:00:00Z",
-                    version: 1,
+                    project_name: "Provincial printers",
+                    end_user_name: "Sample province",
+                    project_status: "won",
+                    project_status_label: "Won",
+                    won_by_company_name: "North Dealer",
+                    needs_action_count: 1,
+                    items: [
+                      {
+                        id: 2,
+                        reference: "DBGI-000002",
+                        project_title: "Provincial printer project",
+                        company_name: "South Dealer",
+                        end_user_name: "Sample province",
+                        status: "eligible_matched",
+                        status_label: "Registered",
+                        price_status: "approved",
+                        price_status_label: "Approved",
+                        total_requested_value: "1500.00",
+                        bid_date: "2026-12-01",
+                        age_days: 3,
+                        needs_review: false,
+                        needs_action: ["Close this deal"],
+                        created_at: "2026-10-19T01:00:00Z",
+                        version: 1,
+                      },
+                    ],
                   },
                 ],
                 total: 1,
                 needs_action_total: 3,
                 page: 1,
                 page_size: 25,
+                grand_total: "1500.00",
               };
         return Promise.resolve(
           new Response(JSON.stringify(body), { status: 200 }),
@@ -135,21 +150,21 @@ describe("App", () => {
 
     expect(
       await screen.findByRole(
-        "img",
-        { name: /^Close this deal/ },
+        "heading",
+        { name: "Provincial printers" },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
-    // The legend explains the icons.
+    expect(screen.getByText("Won by North Dealer")).toBeInTheDocument();
+    expect(screen.getByText("1 need action")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /^Close this deal/ }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: "Needs action legend" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("North Dealer")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Needs action (3)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Group by project" }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Text size" }));

@@ -61,8 +61,22 @@ export type RegistrationListItem = {
   version: number;
 };
 
+// DBGI admins only: the deals of one project, or the deals not linked to a project yet.
+export type RegistrationGroup = {
+  opportunity_id: number | null;
+  project_name: string | null;
+  end_user_name: string | null;
+  project_status: string | null;
+  project_status_label: string | null;
+  won_by_company_name: string | null;
+  needs_action_count: number;
+  items: RegistrationListItem[];
+};
+
 export type RegistrationPage = {
   items: RegistrationListItem[];
+  // With groupByProject the deals come in groups and total counts the projects.
+  groups?: RegistrationGroup[];
   total: number;
   needs_action_total?: number;
   page: number;
@@ -680,6 +694,7 @@ export function getRegistrations(
   projectStatus: string,
   registrationStatus: string,
   needsAction: boolean,
+  groupByProject: boolean,
   signal?: AbortSignal,
 ) {
   const params = new URLSearchParams({
@@ -689,6 +704,7 @@ export function getRegistrations(
     sort,
   });
   if (needsAction) params.set("needs_action", "true");
+  if (groupByProject) params.set("group_by_project", "true");
   if (projectStatus) params.set("project_status", projectStatus);
   if (registrationStatus) params.set("registration_status", registrationStatus);
   return request<RegistrationPage>(`/api/v1/registrations?${params}`, signal);

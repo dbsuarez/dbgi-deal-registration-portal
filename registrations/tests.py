@@ -2383,6 +2383,18 @@ class RegistrationApiTests(TestCase):
         )
         self.assertEqual(grouped.status_code, 200)
 
+        # DBGI can also ask for the deals grouped by project: whole projects per page.
+        body = self.client.get("/api/v1/registrations?group_by_project=true").json()
+        self.assertEqual(body["items"], [])
+        project = next(group for group in body["groups"] if group["opportunity_id"] is not None)
+        self.assertEqual(project["won_by_company_name"], self.company_a.name)
+        self.assertEqual(
+            {item["id"] for item in project["items"]},
+            {self.registration_a.pk, self.registration_b.pk},
+        )
+        self.assertGreaterEqual(project["needs_action_count"], 2)
+        self.assertEqual(body["total"], len(body["groups"]))
+
         filtered = self.client.get("/api/v1/registrations?needs_action=true").json()
         self.assertEqual(filtered["total"], listed["needs_action_total"])
         self.assertTrue(all(row["needs_action"] for row in filtered["items"]))
@@ -2394,6 +2406,9 @@ class RegistrationApiTests(TestCase):
         self.assertTrue(all(row["needs_action"] == [] for row in partner["items"]))
         self.assertTrue(all(row["won_by_company_name"] is None for row in partner["items"]))
         self.assertTrue(all(row["project_name"] is None for row in partner["items"]))
+        self.assertEqual(
+            self.client.get("/api/v1/registrations?group_by_project=true").json()["groups"], []
+        )
 
     def test_word_and_excel_files_always_download_even_for_a_preview(self):
         from django.core.files.base import ContentFile

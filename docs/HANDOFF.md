@@ -32,19 +32,19 @@ Last updated: 2026-12-03
   superadmin, by choice); `dbgi-practice` is for testing only (hide or delete at go-live); `owner-practice` is a test owner,
   switched off and back on 2026-12-03 (it reviewed two practice prices, so it cannot be deleted; hide it at go-live). Permanent normal admins `kyla.aquino` and `melvin.espino` created 2026-12-03 (staff, DBGI admin role, same 136
   permissions as `dbgi-practice`; they use the usual test password while the debug login is on; set real passwords at go-live). Not in the practice snapshot. Practice sheets sign in as Owner Practice.
-- Deal list for DBGI admins (2026-12-03): a "Needs action" column of icons with a legend above the table (Review registration is always the top priority, on the list and for the deal page's auto-scroll; labels, icons
-  and meanings in `components/needsActionReasons.ts`; rules in `_attention_rules` in `registrations/api.py`), a
-  "Needs action (N)" filter button, a "Won by" column, and deals grouped by project by default (the "Group by project"
-  button turns it off; project order, then submission order, with each project shaded). The table's density and a Text
-  size menu (next to Density in the grid toolbar) are saved per person in the browser's grid settings.
+- Deal list (2026-12-03): DBGI admins get `pages/AdminDealsPage.tsx`: every project is a block
+  (`components/DealProjectBlock.tsx`) with its own fixed-layout table of deals (so columns line up), a header with the
+  end-user, deal count, bid total, project status, "Won by" and "N need action", a fold arrow, and unlinked deals in a
+  last block. The server pages by project (`group_by_project=true` on `/registrations`, `_grouped_registration_page`),
+  never splitting a project. Needs action icons plus a legend (`components/needsActionReasons.ts`; rules in
+  `_attention_rules` in `registrations/api.py`, Review registration always first), a "Needs action (N)" filter, and
+  the shared `BlockViewToolbar` (Expand all, Collapse all, Density with icons, Text size, Export CSV; saved per person).
+  Companies keep the data-grid table (`PartnerDealsPage` in `RegistrationListPage.tsx`).
+- Rankings (2026-12-03): each project is its own block (`components/RankingBlock.tsx`, fixed layout): leader or "Your
+  rank: N of M", Merge, and a fold-away table. Same toolbar, saved under `dbgi-rankings-grid:<username>`.
 - Deal numbers (DBGI-000027 and so on) are the database ids. Restoring a snapshot now restarts the counters
   (`TRUNCATE ... RESTART IDENTITY` in `restore_snapshot`), so restoring "Before practice" (no deals) makes the next
   deal DBGI-000001. Before this fix the counter kept its old value. Also restart counters when cleaning data at go-live.
-- Rankings (2026-12-03): each project is its own block (`components/RankingBlock.tsx`): a header with the project, scope,
-  end-user, company count, who leads (DBGI) or "Your rank: N of M" (partners), a Merge button, and a fold-away small
-  table of ranked companies. Page toolbar: Expand all, Collapse all, Density, Text size, Export (CSV); density and text
-  size are saved per person (`dbgi-rankings-grid:<username>`, shared hook `src/gridSettings.ts`). No data grid here, so
-  no column picker.
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`).
@@ -57,7 +57,7 @@ Last updated: 2026-12-03
   six pairs) before each practice session.
 - Practice sheets refreshed 2026-12-03: new within-limit discount step (9500), unlisted-product cases 5 and 6 now meet
   the 1,000,000 minimum, and the email note is corrected. Reprint both sheets.
-- Tests: backend 188 (4 skipped), Playwright 38, Vitest 12. Ruff, tsc, lint clean.
+- Tests: backend 189 (4 skipped), Playwright 39, Vitest 16. Ruff, tsc, lint clean.
 
 ## Next
 

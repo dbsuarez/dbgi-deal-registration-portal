@@ -917,6 +917,10 @@ test("DBGI administrator can view opportunity rankings", async ({ page }) => {
   await expect(page.getByText(/2 companies/)).toBeVisible();
   await expect(page.getByText("Leader: IT Avenue")).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Rank" })).toBeVisible();
+  await expect(page.getByRole("table").first()).toHaveCSS(
+    "table-layout",
+    "fixed",
+  );
   await expect(page.getByRole("button", { name: "Text size" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Density" })).toBeVisible();
   await page
@@ -938,6 +942,91 @@ test("DBGI administrator can view opportunity rankings", async ({ page }) => {
 
   await expect(dialog).toBeHidden();
   await expect(explainButton).toBeFocused();
+});
+
+test("DBGI sees deals grouped by project with aligned columns", async ({
+  page,
+}) => {
+  const deal = (id: number, company: string, action: string[]) => ({
+    id,
+    reference: `DBGI-00000${id}`,
+    project_title: "Laser printers",
+    company_name: company,
+    end_user_name: "Sample office",
+    end_user_id: null,
+    end_user_status: null,
+    end_user_status_label: null,
+    status: "eligible_matched",
+    status_label: "Registered",
+    project_status: "won",
+    project_status_label: "Won",
+    price_status: "approved",
+    price_status_label: "Approved",
+    total_requested_value: "1000.00",
+    bid_date: "2026-12-01",
+    age_days: 2,
+    needs_review: false,
+    needs_action: action,
+    created_at: "2026-12-01T01:00:00Z",
+    version: 1,
+  });
+  const group = (
+    id: number,
+    name: string,
+    deals: ReturnType<typeof deal>[],
+  ) => ({
+    opportunity_id: id,
+    project_name: name,
+    end_user_name: "Sample office",
+    project_status: "won",
+    project_status_label: "Won",
+    won_by_company_name: "IT Avenue",
+    needs_action_count: deals.filter((item) => item.needs_action.length).length,
+    items: deals,
+  });
+  await page.route("**/api/v1/session", (route) =>
+    route.fulfill({
+      json: { ...session, is_dbgi_admin: true, display_name: "DBGI Admin" },
+    }),
+  );
+  await page.route("**/api/v1/registrations?**", (route) =>
+    route.fulfill({
+      json: {
+        items: [],
+        groups: [
+          group(1, "Alpha project", [
+            deal(1, "IT Avenue", []),
+            deal(2, "Lexmark Reseller Company With A Long Name", [
+              "Close this deal",
+            ]),
+          ]),
+          group(2, "Beta project", [deal(3, "Summit", ["Decide price"])]),
+        ],
+        total: 2,
+        needs_action_total: 2,
+        page: 1,
+        page_size: 25,
+        grand_total: "3000.00",
+      },
+    }),
+  );
+
+  await page.goto("/");
+
+  await expect(
+    page.getByRole("heading", { name: "Alpha project" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Beta project" }),
+  ).toBeVisible();
+  await expect(page.getByText("Won by IT Avenue").first()).toBeVisible();
+  // The columns of every project's table start at the same place.
+  const references = page.getByRole("columnheader", { name: "Reference" });
+  await expect(references).toHaveCount(2);
+  const first = await references.nth(0).boundingBox();
+  const second = await references.nth(1).boundingBox();
+  expect(Math.round(first?.x ?? -1)).toBe(Math.round(second?.x ?? -2));
+  expect(Math.round(first?.width ?? -1)).toBe(Math.round(second?.width ?? -2));
 });
 
 test("ranking request failure is announced as an alert", async ({ page }) => {
