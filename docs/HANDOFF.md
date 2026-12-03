@@ -27,8 +27,11 @@ Last updated: 2026-12-03
   committed or deployed yet.
 - Account menu (2026-12-03): the top bar has a bell and an initials avatar; Help, Administration and Log out live in
   the avatar menu (`components/AccountMenu.tsx`). Roles: superadmin = Django superuser, owner = `is_owner`, normal
-  admin = neither. Owner approvals (menu and `/review/owner-approvals`) is for the owner and superadmins only. On the
-  server `admin-preview` is a superadmin; the owners (`owner-practice`, `carlos.fule`) are not superadmins yet.
+  admin = neither. Owner approvals (icon and `/review/owner-approvals`) is for the owner and superadmins only; Rankings
+  is an icon too. Server accounts: `admin-preview` (DBGI Admin) is the one superadmin; `carlos.fule` is the owner (not a
+  superadmin, by choice); `dbgi-practice` is for testing only (hide or delete at go-live); `owner-practice` is a test owner,
+  switched off and back on 2026-12-03 (it reviewed two practice prices, so it cannot be deleted; hide it at go-live). Permanent normal admins `kyla.aquino` and `melvin.espino` created 2026-12-03 (staff, DBGI admin role, same 136
+  permissions as `dbgi-practice`; they use the usual test password while the debug login is on; set real passwords at go-live). Not in the practice snapshot. Practice sheets sign in as Owner Practice.
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive

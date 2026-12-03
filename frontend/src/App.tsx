@@ -2,11 +2,16 @@ import {
   Alert,
   AppBar,
   Box,
+  Badge,
   Button,
+  IconButton,
   Stack,
   Toolbar,
+  Tooltip,
   Typography,
 } from "@mui/material";
+import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
+import LeaderboardOutlinedIcon from "@mui/icons-material/LeaderboardOutlined";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
@@ -85,6 +90,11 @@ function App() {
     }
   };
 
+  const ownerApprovalsLabel =
+    session.is_owner && session.owner_waiting_count
+      ? `Owner approvals (${session.owner_waiting_count})`
+      : "Owner approvals";
+
   return (
     <SessionContext.Provider value={session}>
       <BrowserRouter>
@@ -108,16 +118,35 @@ function App() {
                     Overview
                   </Button>
                 )}
-                <Button color="inherit" href="/rankings/">
-                  Rankings
-                </Button>
+                <Tooltip title="Rankings">
+                  <IconButton
+                    color="inherit"
+                    component="a"
+                    href="/rankings/"
+                    aria-label="Rankings"
+                  >
+                    <LeaderboardOutlinedIcon />
+                  </IconButton>
+                </Tooltip>
                 {(session.is_owner || session.is_superuser) && (
-                  <Button color="inherit" href="/owner-approvals/">
-                    Owner approvals
-                    {session.is_owner && session.owner_waiting_count
-                      ? ` (${session.owner_waiting_count})`
-                      : ""}
-                  </Button>
+                  <Tooltip title={ownerApprovalsLabel}>
+                    <IconButton
+                      color="inherit"
+                      component="a"
+                      href="/owner-approvals/"
+                      aria-label={ownerApprovalsLabel}
+                    >
+                      <Badge
+                        badgeContent={
+                          session.is_owner ? session.owner_waiting_count : 0
+                        }
+                        color="error"
+                        max={99}
+                      >
+                        <FactCheckOutlinedIcon />
+                      </Badge>
+                    </IconButton>
+                  </Tooltip>
                 )}
                 <NotificationBell />
                 <AccountMenu
