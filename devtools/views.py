@@ -14,6 +14,12 @@ from registrations.models import User
 
 from .models import PracticePair
 
+# A short note beside an account on the debug login page, so testers know which one to use.
+DEBUG_ACCOUNT_HINTS = {
+    "dbgi-practice": "Use this for testing",
+    "owner-practice": "Use this for testing",
+}
+
 logger = logging.getLogger(__name__)
 
 # Passwords are stored as one-way hashes, so only a known test password can be recognized and shown.
@@ -40,6 +46,7 @@ class DevelopmentLoginView(LoginView):
                 user.debug_password = (
                     KNOWN_TEST_PASSWORD if _uses_known_test_password(user.password) else ""
                 )
+                user.debug_hint = DEBUG_ACCOUNT_HINTS.get(user.username, "")
             active = {user.pk: user for user in users}
             pairs = [
                 {
@@ -57,6 +64,7 @@ class DevelopmentLoginView(LoginView):
                 user for user in users if not user.is_dbgi_admin and user.pk not in paired
             ]
             admins = [user for user in users if user.is_dbgi_admin]
+            # The owner is listed with the superadmins for testers, even without the superuser flag.
             context["development_admin_users"] = admins
             context["development_admin_groups"] = [
                 group
@@ -64,12 +72,14 @@ class DevelopmentLoginView(LoginView):
                     {
                         "key": "super-admin",
                         "title": "DBGI Super administrators",
-                        "users": [user for user in admins if user.is_superuser],
+                        "users": [user for user in admins if user.is_superuser or user.is_owner],
                     },
                     {
                         "key": "admin",
                         "title": "DBGI administrators",
-                        "users": [user for user in admins if not user.is_superuser],
+                        "users": [
+                            user for user in admins if not (user.is_superuser or user.is_owner)
+                        ],
                     },
                 )
                 if group["users"]

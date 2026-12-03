@@ -64,7 +64,7 @@
             {% for account in group.users %}
               <div class="debug-account debug-admin-account">
                 <div class="debug-account-details">
-                  <strong>{{ account.get_full_name|default:account.username }}</strong>
+                  <strong>{{ account.get_full_name|default:account.username }}{% if account.debug_hint %} ({{ account.debug_hint }}){% endif %}</strong>
                   <span>{{ account.username }}</span>
                   <span>Password: {{ account.debug_password|default:"unknown" }}</span>
                 </div>

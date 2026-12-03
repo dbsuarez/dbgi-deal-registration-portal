@@ -345,6 +345,40 @@ class RegistrationApiTests(TestCase):
         self.assertContains(response, "DBGI Super administrators")
         self.assertContains(response, ">DBGI administrators<")
         self.assertContains(response, "plain-admin")
+        User.objects.create_user(
+            "dbgi-practice",
+            first_name="DBGI",
+            last_name="Practice",
+            password="example-password",
+            role=User.Role.DBGI_ADMIN,
+            is_staff=True,
+        )
+        response = self.client.get("/accounts/login/")
+        self.assertContains(response, "DBGI Practice (Use this for testing)")
+        User.objects.create_user(
+            "owner-without-superuser",
+            password="example-password",
+            role=User.Role.DBGI_ADMIN,
+            is_staff=True,
+            is_owner=True,
+        )
+        response = self.client.get("/accounts/login/")
+        html = response.content.decode()
+        super_part = html.split("DBGI Super administrators")[1].split(">DBGI administrators<")[0]
+        self.assertIn("owner-without-superuser", super_part)
+        User.objects.create_user(
+            "owner-practice",
+            first_name="Owner",
+            last_name="Practice",
+            password="example-password",
+            role=User.Role.DBGI_ADMIN,
+            is_staff=True,
+            is_owner=True,
+        )
+        html = self.client.get("/accounts/login/").content.decode()
+        super_part = html.split("DBGI Super administrators")[1].split(">DBGI administrators<")[0]
+        self.assertIn("Owner Practice (Use this for testing)", super_part)
+        self.assertNotIn("plain-admin", super_part)
         self.assertContains(response, self.user_a.username)
         self.assertContains(response, self.admin.username)
 

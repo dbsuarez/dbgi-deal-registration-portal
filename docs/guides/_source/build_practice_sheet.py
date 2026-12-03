@@ -42,7 +42,7 @@ STEPS = [
     ),
     (
         "Owner",
-        "Sign in as **Owner Practice** (under DBGI administrators, click **Portal**). The Overview shows 1 price "
+        "Sign in as **Owner Practice** (under DBGI Super administrators, click **Portal**). The Overview shows 1 price "
         "waiting. Click **Open Owner approvals**, write a short note, and click **Approve**.",
         "52, 53",
     ),
