@@ -216,15 +216,46 @@ export default function RegistrationDetailPage() {
         (approval) => approval.pending_renewal_id,
       )
     : [];
-  const firstWaitingId = renewalsWaiting[0]?.id;
+  // A price waits for a decision: DBGI admins decide a pending price; the owner decides one sent up.
+  const pricesWaiting = session.is_dbgi_admin
+    ? (registration?.category_approvals ?? []).filter(
+        (approval) =>
+          approval.can_decide &&
+          (approval.status === "pending" ||
+            (approval.status === "owner_review" && session.is_owner)),
+      )
+    : [];
+  const priceWaitingIds = new Set(pricesWaiting.map((approval) => approval.id));
+  const reportsWaiting = session.is_dbgi_admin
+    ? (registration?.outcome_reports ?? []).filter(
+        (report) => report.status === "pending",
+      )
+    : [];
+  const repeatOrdersWaiting = (registration?.repeat_orders ?? []).filter(
+    (order) => order.can_decide,
+  );
+  const certificatesWaiting =
+    session.is_dbgi_admin && !!registration?.certificates_due_report_id;
+  // The first thing that waits, in the order it appears most urgent. Used to scroll to it.
+  const firstWaitingId = certificatesWaiting
+    ? "certificates-due"
+    : reportsWaiting[0]
+      ? `outcome-report-${reportsWaiting[0].id}`
+      : pricesWaiting[0]
+        ? `approval-row-${pricesWaiting[0].id}`
+        : renewalsWaiting[0]
+          ? `approval-row-${renewalsWaiting[0].id}`
+          : repeatOrdersWaiting[0]
+            ? `repeat-order-${repeatOrdersWaiting[0].id}`
+            : undefined;
   const scrolledFor = useRef<string | null>(null);
 
-  // Bring the row that needs a decision into view once per deal, so a person arriving from a
+  // Bring the item that needs a decision into view once per deal, so a person arriving from a
   // notification does not have to hunt for it on a long page.
   useEffect(() => {
     if (!firstWaitingId || scrolledFor.current === `${id}`) return;
     scrolledFor.current = `${id}`;
-    const row = document.getElementById(`approval-row-${firstWaitingId}`);
+    const row = document.getElementById(firstWaitingId);
     const calm = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -1113,6 +1144,21 @@ export default function RegistrationDetailPage() {
       <Paper sx={{ mt: 3, p: 3 }}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
           <Typography variant="h2">Commercial approvals</Typography>
+          {pricesWaiting.length > 0 && (
+            <Stack
+              direction="row"
+              spacing={0.75}
+              alignItems="center"
+              role="status"
+            >
+              <AttentionDot />
+              <Typography variant="body2" color="error" fontWeight={700}>
+                {pricesWaiting.length === 1
+                  ? "1 price needs your decision"
+                  : `${pricesWaiting.length} prices need your decision`}
+              </Typography>
+            </Stack>
+          )}
           {renewalsWaiting.length > 0 && (
             <Stack
               direction="row"
@@ -1162,7 +1208,8 @@ export default function RegistrationDetailPage() {
                   key={approval.id}
                   id={`approval-row-${approval.id}`}
                   sx={
-                    session.is_dbgi_admin && approval.pending_renewal_id
+                    (session.is_dbgi_admin && approval.pending_renewal_id) ||
+                    priceWaitingIds.has(approval.id)
                       ? needsActionRowSx
                       : undefined
                   }
@@ -1177,6 +1224,23 @@ export default function RegistrationDetailPage() {
                     />
                     {approval.can_decide && (
                       <Box>
+                        {priceWaitingIds.has(approval.id) && (
+                          <Stack
+                            direction="row"
+                            spacing={0.75}
+                            alignItems="center"
+                            sx={{ mt: 0.5 }}
+                          >
+                            <AttentionDot />
+                            <Typography
+                              variant="body2"
+                              color="error"
+                              fontWeight={700}
+                            >
+                              Price waiting
+                            </Typography>
+                          </Stack>
+                        )}
                         <Button
                           size="small"
                           onClick={() => setPriceDecision(approval)}
@@ -1413,10 +1477,12 @@ export default function RegistrationDetailPage() {
         </Alert>
       )}
 
-      {session.is_dbgi_admin && registration.certificates_due_report_id && (
+      {certificatesWaiting && (
         <Alert
+          id="certificates-due"
           severity="warning"
-          sx={{ mt: 3 }}
+          icon={<AttentionDot size={12} />}
+          sx={{ mt: 3, scrollMarginTop: 96 }}
           action={
             <Button
               color="inherit"
@@ -1491,9 +1557,30 @@ export default function RegistrationDetailPage() {
             {(registration.outcome_reports ?? []).map((report) => (
               <ListItem
                 key={report.id}
+                id={`outcome-report-${report.id}`}
                 divider
-                sx={{ px: 0, py: 1, display: "block" }}
+                sx={{
+                  px: 0,
+                  py: 1,
+                  display: "block",
+                  ...(session.is_dbgi_admin && report.status === "pending"
+                    ? needsActionRowSx
+                    : {}),
+                }}
               >
+                {session.is_dbgi_admin && report.status === "pending" && (
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    alignItems="center"
+                    sx={{ mb: 0.5 }}
+                  >
+                    <AttentionDot />
+                    <Typography variant="body2" color="error" fontWeight={700}>
+                      Outcome report needs your decision
+                    </Typography>
+                  </Stack>
+                )}
                 <Stack
                   direction="row"
                   spacing={1}

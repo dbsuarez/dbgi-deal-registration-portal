@@ -28,6 +28,8 @@ import {
   type RegistrationDetail,
   type RepeatOrder,
 } from "../api";
+import { AttentionDot } from "../components/NeedsAttention";
+import { needsActionRowSx } from "../components/needsAttentionStyles";
 import { useSession } from "../session";
 import PreviewLink from "./PreviewLink";
 import { example } from "./exampleText";
@@ -200,7 +202,11 @@ export default function RepeatOrdersSection({
             </TableHead>
             <TableBody>
               {orders.map((order) => (
-                <TableRow key={order.id}>
+                <TableRow
+                  key={order.id}
+                  id={`repeat-order-${order.id}`}
+                  sx={order.can_decide ? needsActionRowSx : undefined}
+                >
                   <TableCell>{formatTimestamp(order.requested_at)}</TableCell>
                   <TableCell>
                     {order.lines.map((line) => (
@@ -238,6 +244,20 @@ export default function RepeatOrdersSection({
                     {order.decision_reason}
                     {order.can_decide && (
                       <>
+                        <Stack
+                          direction="row"
+                          spacing={0.75}
+                          alignItems="center"
+                        >
+                          <AttentionDot />
+                          <Typography
+                            variant="body2"
+                            color="error"
+                            fontWeight={700}
+                          >
+                            Repeat order requested
+                          </Typography>
+                        </Stack>
                         <Button
                           size="small"
                           onClick={() => {

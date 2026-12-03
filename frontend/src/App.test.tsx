@@ -272,6 +272,119 @@ describe("App", () => {
     expect(screen.getByText("Renewal requested")).toBeInTheDocument();
   });
 
+  it("marks a price, an outcome report and a repeat order that wait for DBGI", async () => {
+    window.history.pushState({}, "", "/registrations/1/");
+    const detail = {
+      id: 1,
+      reference: "DBGI-000001",
+      project_title: "Municipal printer project",
+      company_name: "North Dealer",
+      end_user_name: "Sample municipality",
+      status: "eligible_matched",
+      status_label: "Registered",
+      needs_review: false,
+      created_at: "2026-10-19T01:00:00Z",
+      version: 1,
+      end_user_address: "",
+      bid_date: "2026-12-01",
+      delivery_date: "2026-12-15",
+      contact_person: "A",
+      contact_designation: "B",
+      contact_email: "a@example.invalid",
+      contact_number: "09170000000",
+      evidence_description: "Proof",
+      evidence_url: "",
+      evidence_sharing_confirmed: true,
+      can_edit: false,
+      can_close: false,
+      can_report_outcome: false,
+      outcome_reports: [
+        {
+          id: 3,
+          outcome: "lost",
+          outcome_label: "Lost",
+          note: "Another bidder won.",
+          status: "pending",
+          status_label: "Waiting for DBGI",
+          reported_by_name: "North Partner",
+          created_at: "2026-12-02T01:00:00Z",
+          decided_by_name: null,
+          decided_at: null,
+          decision_note: "",
+        },
+      ],
+      competitor_items: [],
+      items: [],
+      attachments: [],
+      events: [],
+      opportunity_scope_id: null,
+      opportunity_scope_label: null,
+      matching_suggestion: null,
+      category_approvals: [
+        {
+          id: 5,
+          category: "Laser Printers",
+          status: "pending",
+          status_label: "Pending",
+          valid_until: null,
+          reviewed_by: null,
+          rationale: "",
+          can_decide: true,
+        },
+      ],
+      repeat_orders: [
+        {
+          id: 8,
+          status: "pending",
+          status_label: "Waiting for DBGI",
+          requested_by: "North Partner",
+          requested_at: "2026-12-02T02:00:00Z",
+          note: "",
+          noa_name: "noa.pdf",
+          noa_url: "/a",
+          ntp_name: "ntp.pdf",
+          ntp_url: "/b",
+          lines: [],
+          total: "0",
+          can_decide: true,
+          decision_reason: "",
+          decided_by: null,
+          decided_at: null,
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const body = url.includes("/notifications")
+          ? { items: [], total: 0, unread_count: 0, page: 1, page_size: 1 }
+          : url.endsWith("/registrations/1")
+            ? detail
+            : url.includes("/api/v1/session")
+              ? { ...session, is_dbgi_admin: true }
+              : [];
+        return Promise.resolve(
+          new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(
+        "1 price needs your decision",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Price waiting")).toBeInTheDocument();
+    expect(
+      screen.getByText("Outcome report needs your decision"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Repeat order requested")).toBeInTheDocument();
+  });
+
   it("renders the current user's notification inbox", async () => {
     window.history.pushState({}, "", "/notifications/");
     vi.stubGlobal(
