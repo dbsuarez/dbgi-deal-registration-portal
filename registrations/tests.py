@@ -3514,13 +3514,23 @@ class RegistrationApiTests(TestCase):
         notice = RegistrationNotification.objects.get(recipient=owner)
         self.assertEqual(notice.title, "Discount needs your approval")
         self.assertEqual(notice.email_status, RegistrationNotification.EmailStatus.PENDING)
+        # A superadmin can see the owner's list; a normal admin cannot.
+        self.assertEqual(self.client.get("/api/v1/review/owner-approvals").status_code, 200)
+        normal = User.objects.create_user(
+            "normal-admin",
+            password="example-password",
+            role=User.Role.DBGI_ADMIN,
+            is_staff=True,
+        )
+        self.client.force_login(normal)
+        self.assertEqual(self.client.get("/api/v1/review/owner-approvals").status_code, 403)
+        self.client.force_login(owner)
         listed = self.client.get("/api/v1/review/owner-approvals").json()
         self.assertEqual(listed[0]["items"][0]["proposed_price"], "9000.00")
         self.assertEqual(listed[0]["items"][0]["discount_percent"], "10.00")
         self.assertEqual(listed[0]["items"][0]["landed_cost"], "7000.00")
         self.assertEqual(listed[0]["proposed_status"], "approved")
         self.assertEqual(listed[0]["version"], approval.version + 1)
-        self.client.force_login(owner)
         self.assertEqual(self.client.get("/api/v1/session").json()["owner_waiting_count"], 1)
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get("/api/v1/session").json()["owner_waiting_count"], 0)

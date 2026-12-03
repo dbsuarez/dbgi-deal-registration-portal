@@ -131,17 +131,18 @@ describe("App", () => {
 
     render(<App />);
 
-    await user.click(await screen.findByRole("button", { name: "Help" }));
-    expect(screen.getByRole("menuitem", { name: "Open here" })).toHaveAttribute(
-      "href",
-      "/help/",
+    await user.click(
+      await screen.findByRole("button", { name: "Account menu" }),
     );
     expect(
-      screen.getByRole("menuitem", { name: "Open in new tab" }),
+      screen.getByRole("menuitem", { name: "Open Help here" }),
+    ).toHaveAttribute("href", "/help/");
+    expect(
+      screen.getByRole("menuitem", { name: "Open Help in a new tab" }),
     ).toHaveAttribute("target", "_blank");
 
     await user.click(
-      screen.getByRole("menuitem", { name: "Open in new window" }),
+      screen.getByRole("menuitem", { name: "Open Help in a new window" }),
     );
     expect(openWindow).toHaveBeenCalledWith(
       "/help/?standalone=1",

@@ -566,6 +566,7 @@ class SessionResponse(Schema):
     phone_number: str
     is_dbgi_admin: bool
     is_owner: bool = False
+    is_superuser: bool = False
     owner_waiting_count: int = 0
     is_debug: bool
     form_rules: dict = Field(default_factory=dict)
@@ -703,6 +704,7 @@ def session(request):
         "phone_number": request.user.phone_number,
         "is_dbgi_admin": request.user.is_dbgi_admin,
         "is_owner": request.user.is_price_owner,
+        "is_superuser": request.user.is_superuser,
         # For the owner's menu and home page: prices waiting for his approval.
         "owner_waiting_count": (
             RegistrationCategoryApproval.objects.filter(
@@ -2969,11 +2971,9 @@ class OwnerApprovalRow(Schema):
 )
 def list_owner_approvals(request):
     """Prices an admin approved with a discount above their limit, waiting for the owner.
-    Any DBGI admin can see the list; only the owner can decide them."""
-    if not _require_admin(request):
-        return Status(
-            403, {"code": "admin_required", "message": "DBGI administrator access is required."}
-        )
+    Only the owner and superadmins can see the list; only the owner can decide them."""
+    if not (request.user.is_price_owner or request.user.is_superuser):
+        return Status(403, {"code": "owner_required", "message": "This page is for the owner."})
     approvals = (
         RegistrationCategoryApproval.objects.filter(
             status=RegistrationCategoryApproval.Status.OWNER_REVIEW

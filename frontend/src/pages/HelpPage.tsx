@@ -407,7 +407,7 @@ export default function HelpPage() {
           <NumberedStep number={2} title="Keep Help beside the portal">
             {isStandalone
               ? "Move this Help window to one side of your screen and keep the portal on the other side."
-              : "From the Help menu, choose Open in new window. Move Help to one side of your screen and the portal to the other side."}
+              : "From your account menu (your initials, top right), choose Open Help in a new window. Move Help to one side of your screen and the portal to the other side."}
           </NumberedStep>
           <NumberedStep number={3} title="Do one step, then come back here">
             Finish the current numbered step in the portal. Return to this guide

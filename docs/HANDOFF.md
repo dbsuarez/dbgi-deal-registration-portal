@@ -3,7 +3,7 @@
 Read this first in a new session, then do the task you were given. Keep it to one page. Update it at the end of every
 finished task (state, next steps, pitfalls). Use roles, never people's names.
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 ## Current state
 
@@ -25,6 +25,10 @@ Last updated: 2026-12-02
   sent up), a pending outcome report, a repeat order to decide, and certificates to issue
   (`components/NeedsAttention.tsx`). The price, report, repeat-order and certificate marks are built and tested but not
   committed or deployed yet.
+- Account menu (2026-12-03): the top bar has a bell and an initials avatar; Help, Administration and Log out live in
+  the avatar menu (`components/AccountMenu.tsx`). Roles: superadmin = Django superuser, owner = `is_owner`, normal
+  admin = neither. Owner approvals (menu and `/review/owner-approvals`) is for the owner and superadmins only. On the
+  server `admin-preview` is a superadmin; the owners (`owner-practice`, `carlos.fule`) are not superadmins yet.
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive

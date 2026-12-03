@@ -205,7 +205,8 @@ test("authenticated user can log out", async ({ page }) => {
   });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Log out" }).click();
 
   await expect(page).toHaveURL(/\/accounts\/login\/$/);
 });

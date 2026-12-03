@@ -3,22 +3,17 @@ import {
   AppBar,
   Box,
   Button,
-  IconButton,
-  Menu,
-  MenuItem,
   Stack,
   Toolbar,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import LogoutIcon from "@mui/icons-material/Logout";
-import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { getSession, logoutSession, type Session } from "./api";
 import { SessionContext } from "./session";
 import { PageSkeleton } from "./components/LoadingSkeletons";
+import AccountMenu from "./components/AccountMenu";
 import NotificationBell from "./components/NotificationBell";
 
 const RegistrationListPage = lazy(() => import("./pages/RegistrationListPage"));
@@ -40,9 +35,6 @@ function App() {
   const [sessionError, setSessionError] = useState("");
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [helpMenuAnchor, setHelpMenuAnchor] = useState<null | HTMLElement>(
-    null,
-  );
   const isStandaloneHelp =
     window.location.pathname === "/help/" &&
     new URLSearchParams(window.location.search).get("standalone") === "1";
@@ -93,17 +85,6 @@ function App() {
     }
   };
 
-  const closeHelpMenu = () => setHelpMenuAnchor(null);
-
-  const openHelpWindow = () => {
-    closeHelpMenu();
-    window.open(
-      "/help/?standalone=1",
-      "dbgi-help-guide",
-      "popup=yes,width=900,height=900,resizable=yes,scrollbars=yes",
-    );
-  };
-
   return (
     <SessionContext.Provider value={session}>
       <BrowserRouter>
@@ -122,7 +103,6 @@ function App() {
                 >
                   DBGI Project Registration
                 </Typography>
-                <Typography sx={{ mr: 2 }}>{session.display_name}</Typography>
                 {session.is_owner && (
                   <Button color="inherit" href="/">
                     Overview
@@ -131,7 +111,7 @@ function App() {
                 <Button color="inherit" href="/rankings/">
                   Rankings
                 </Button>
-                {session.is_dbgi_admin && (
+                {(session.is_owner || session.is_superuser) && (
                   <Button color="inherit" href="/owner-approvals/">
                     Owner approvals
                     {session.is_owner && session.owner_waiting_count
@@ -140,60 +120,11 @@ function App() {
                   </Button>
                 )}
                 <NotificationBell />
-                <Tooltip title="Help">
-                  <IconButton
-                    color="inherit"
-                    aria-label="Help"
-                    aria-controls={helpMenuAnchor ? "help-menu" : undefined}
-                    aria-expanded={helpMenuAnchor ? "true" : undefined}
-                    aria-haspopup="menu"
-                    onClick={(event) => setHelpMenuAnchor(event.currentTarget)}
-                  >
-                    <HelpOutlineIcon />
-                  </IconButton>
-                </Tooltip>
-                <Menu
-                  id="help-menu"
-                  anchorEl={helpMenuAnchor}
-                  open={Boolean(helpMenuAnchor)}
-                  onClose={closeHelpMenu}
-                  MenuListProps={{ "aria-label": "Choose how to open Help" }}
-                >
-                  <MenuItem component="a" href="/help/" onClick={closeHelpMenu}>
-                    Open here
-                  </MenuItem>
-                  <MenuItem
-                    component="a"
-                    href="/help/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={closeHelpMenu}
-                  >
-                    Open in new tab
-                  </MenuItem>
-                  <MenuItem onClick={openHelpWindow}>
-                    Open in new window
-                  </MenuItem>
-                </Menu>
-                {/* The owner only approves prices in the portal; Django Admin is not for him. */}
-                {session.is_dbgi_admin && !session.is_owner && (
-                  <Button color="inherit" href="/admin/">
-                    Administration
-                  </Button>
-                )}
-                <Tooltip title={isLoggingOut ? "Logging out..." : "Log out"}>
-                  {/* The span lets the tooltip work while the button is disabled. */}
-                  <span>
-                    <IconButton
-                      color="inherit"
-                      aria-label={isLoggingOut ? "Logging out..." : "Log out"}
-                      disabled={isLoggingOut}
-                      onClick={handleLogout}
-                    >
-                      <LogoutIcon />
-                    </IconButton>
-                  </span>
-                </Tooltip>
+                <AccountMenu
+                  session={session}
+                  isLoggingOut={isLoggingOut}
+                  onLogout={handleLogout}
+                />
               </Toolbar>
             </AppBar>
           )}

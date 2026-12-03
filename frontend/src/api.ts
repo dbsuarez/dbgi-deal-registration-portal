@@ -13,6 +13,8 @@ export type Session = {
   is_dbgi_admin: boolean;
   // A DBGI admin who approves discounts above the admin limit.
   is_owner?: boolean;
+  // A superadmin: sees the Owner approvals page (read-only) and Django Admin.
+  is_superuser?: boolean;
   // For the owner: prices waiting for his approval.
   owner_waiting_count?: number;
   is_debug: boolean;
