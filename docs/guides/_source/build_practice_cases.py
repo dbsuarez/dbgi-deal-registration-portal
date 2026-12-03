@@ -116,8 +116,8 @@ CASES = [
             (
                 "Other company",
                 "Click **New registration** and choose your pair's end-user. For the product, choose **Not in "
-                "catalog** and type **Wireless presenter**. Quantity 5, price 1200. Finish and click **Create "
-                "registration**.",
+                "catalog** and type **Wireless presenter**. Quantity **1000**, price 1200 (an order for a product we do "
+                "not list must be worth at least 1,000,000). Finish and click **Create registration**.",
                 "11, 41",
             ),
             (
@@ -147,7 +147,8 @@ CASES = [
             (
                 "Other company",
                 "Register a new deal for your pair's end-user. For the product, choose **Not in catalog** and type "
-                "**Office chairs**. Quantity 1, price **100**. It says **Submitted**.",
+                "**Office chairs**. Quantity **20000**, price **100** (the order must be worth at least 1,000,000). It "
+                "says **Submitted**.",
                 "9 to 12",
             ),
             (

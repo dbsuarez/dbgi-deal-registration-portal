@@ -28,9 +28,16 @@ STEPS = [
     ),
     (
         "DBGI",
-        "Open the deal. Under **Commercial approvals**, click **Decide price**. Type **6000** and a reason, and "
-        "save: it is refused, because it is below the landed cost. Type **8000** and save. That is 20% off, above "
-        "the 5% admin limit, so it goes to the owner.",
+        "Open the deal. Under **Commercial approvals**, click **Decide price**. Type **9500** and a reason, and "
+        "save. That is 5% off the list price of 10000, the most a DBGI admin can give, so it is approved straight "
+        "away and the owner is not asked.",
+        "25, 26",
+    ),
+    (
+        "DBGI",
+        "Click **Decide price** again. Type **6000** and a reason, and save: it is refused, because it is below the "
+        "landed cost. Type **8000** and save. That is 20% off, above the 5% admin limit, so it goes to the owner "
+        "and replaces the 9500 until the owner decides.",
         "25, 26",
     ),
     (
@@ -168,7 +175,8 @@ def build():
     doc.h2("Follow one deal")
     steps_table(doc)
     doc.callout(
-        "On this test copy, messages appear only inside the portal. No emails go out, and time-limit reminders do not run."
+        "On this test copy, messages appear inside the portal, and a company whose account has a real email address also "
+        "gets an email, so use made-up data only. Time-limit reminders run once a day."
     )
     doc.h2("Tell us what you think")
     doc.para("Please fill this in, save the file, and send it back to the person who shared it.")
