@@ -20,6 +20,9 @@ Last updated: 2026-12-02
 - Notifications (2026-12-03, commit f161e70, deployed): the top-bar bell shows the unread count, checks every minute and
   on focus, pops a message when the count rises, and puts the count in the tab title
   (`frontend/src/components/NotificationBell.tsx`). Notifications, Help and Log out are icon buttons with tooltips.
+- Needs-action marker (2026-12-03, commit 838f491, deployed): on a deal, a DBGI admin sees a red dot, "Renewal requested"
+  and a highlighted, auto-scrolled row for a pending price renewal (`components/NeedsAttention.tsx`). Other waiting items
+  (price decision, outcome report, repeat order) are not marked yet; reuse the same component.
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive
