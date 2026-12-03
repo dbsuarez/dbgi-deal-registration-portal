@@ -195,6 +195,83 @@ describe("App", () => {
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 
+  it("marks a price renewal that waits for a DBGI admin", async () => {
+    window.history.pushState({}, "", "/registrations/1/");
+    const detail = {
+      id: 1,
+      reference: "DBGI-000001",
+      project_title: "Municipal printer project",
+      company_name: "North Dealer",
+      end_user_name: "Sample municipality",
+      status: "eligible_matched",
+      status_label: "Registered",
+      needs_review: false,
+      created_at: "2026-10-19T01:00:00Z",
+      version: 1,
+      end_user_address: "",
+      bid_date: "2026-12-01",
+      delivery_date: "2026-12-15",
+      contact_person: "A",
+      contact_designation: "B",
+      contact_email: "a@example.invalid",
+      contact_number: "09170000000",
+      evidence_description: "Proof",
+      evidence_url: "",
+      evidence_sharing_confirmed: true,
+      can_edit: false,
+      can_close: false,
+      can_report_outcome: false,
+      outcome_reports: [],
+      competitor_items: [],
+      items: [],
+      attachments: [],
+      events: [],
+      opportunity_scope_id: null,
+      opportunity_scope_label: null,
+      matching_suggestion: null,
+      category_approvals: [
+        {
+          id: 5,
+          category: "Laser Printers",
+          status: "approved",
+          status_label: "Approved",
+          valid_until: "2027-01-01",
+          reviewed_by: "DBGI Practice",
+          rationale: "Approved",
+          can_decide: true,
+          pending_renewal_id: 9,
+          pending_renewal_reason: "The bid was moved.",
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const body = url.includes("/notifications")
+          ? { items: [], total: 0, unread_count: 0, page: 1, page_size: 1 }
+          : url.endsWith("/registrations/1")
+            ? detail
+            : url.includes("/api/v1/session")
+              ? { ...session, is_dbgi_admin: true }
+              : [];
+        return Promise.resolve(
+          new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(
+        "1 renewal needs your decision",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Renewal requested")).toBeInTheDocument();
+  });
+
   it("renders the current user's notification inbox", async () => {
     window.history.pushState({}, "", "/notifications/");
     vi.stubGlobal(

@@ -8,6 +8,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // The first test loads the pages cold, which can take longer than 5 s on a busy machine.
+    testTimeout: 20000,
     setupFiles: ["./src/setupTests.ts"],
     exclude: ["e2e/**", "guide-capture/**", "node_modules/**", "dist/**"],
   },

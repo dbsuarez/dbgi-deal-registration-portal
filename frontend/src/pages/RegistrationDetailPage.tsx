@@ -38,7 +38,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import {
@@ -62,6 +62,8 @@ import {
   type RegistrationDetail,
 } from "../api";
 import { useSession } from "../session";
+import { AttentionDot } from "../components/NeedsAttention";
+import { needsActionRowSx } from "../components/needsAttentionStyles";
 import { getStatusColor, getStatusExplanation } from "../status";
 import { example } from "./exampleText";
 import CloseDealDialog, { type CloseTarget } from "./CloseDealDialog";
@@ -207,6 +209,30 @@ export default function RegistrationDetailPage() {
       .catch(() => undefined);
     return () => controller.abort();
   }, [registration?.status, session.is_dbgi_admin]);
+
+  // A renewal request waits for DBGI. Only a DBGI admin can act on it, so only they are shown the marker.
+  const renewalsWaiting = session.is_dbgi_admin
+    ? (registration?.category_approvals ?? []).filter(
+        (approval) => approval.pending_renewal_id,
+      )
+    : [];
+  const firstWaitingId = renewalsWaiting[0]?.id;
+  const scrolledFor = useRef<string | null>(null);
+
+  // Bring the row that needs a decision into view once per deal, so a person arriving from a
+  // notification does not have to hunt for it on a long page.
+  useEffect(() => {
+    if (!firstWaitingId || scrolledFor.current === `${id}`) return;
+    scrolledFor.current = `${id}`;
+    const row = document.getElementById(`approval-row-${firstWaitingId}`);
+    const calm = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    row?.scrollIntoView?.({
+      block: "center",
+      behavior: calm ? "auto" : "smooth",
+    });
+  }, [firstWaitingId, id]);
 
   const submitReview = async (
     decision: "start_review" | "request_changes" | "confirm_match" | "reject",
@@ -462,8 +488,7 @@ export default function RegistrationDetailPage() {
       </Container>
     );
 
-  if (!registration)
-    return <DetailSkeleton label="Loading registration" />;
+  if (!registration) return <DetailSkeleton label="Loading registration" />;
 
   const isPendingReview = [
     "submitted",
@@ -1086,9 +1111,24 @@ export default function RegistrationDetailPage() {
       </Paper>
 
       <Paper sx={{ mt: 3, p: 3 }}>
-        <Typography variant="h2" gutterBottom>
-          Commercial approvals
-        </Typography>
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
+          <Typography variant="h2">Commercial approvals</Typography>
+          {renewalsWaiting.length > 0 && (
+            <Stack
+              direction="row"
+              spacing={0.75}
+              alignItems="center"
+              role="status"
+            >
+              <AttentionDot />
+              <Typography variant="body2" color="error" fontWeight={700}>
+                {renewalsWaiting.length === 1
+                  ? "1 renewal needs your decision"
+                  : `${renewalsWaiting.length} renewals need your decision`}
+              </Typography>
+            </Stack>
+          )}
+        </Stack>
         {!session.is_dbgi_admin &&
           (registration.category_approvals ?? []).some(
             (approval) => approval.status === "changes_requested",
@@ -1118,7 +1158,15 @@ export default function RegistrationDetailPage() {
             </TableHead>
             <TableBody>
               {(registration.category_approvals ?? []).map((approval) => (
-                <TableRow key={approval.id}>
+                <TableRow
+                  key={approval.id}
+                  id={`approval-row-${approval.id}`}
+                  sx={
+                    session.is_dbgi_admin && approval.pending_renewal_id
+                      ? needsActionRowSx
+                      : undefined
+                  }
+                >
                   <TableCell>{approval.category}</TableCell>
                   <TableCell>
                     <Chip
@@ -1147,6 +1195,20 @@ export default function RegistrationDetailPage() {
                     {approval.pending_renewal_id ? (
                       session.is_dbgi_admin ? (
                         <>
+                          <Stack
+                            direction="row"
+                            spacing={0.75}
+                            alignItems="center"
+                          >
+                            <AttentionDot />
+                            <Typography
+                              variant="body2"
+                              color="error"
+                              fontWeight={700}
+                            >
+                              Renewal requested
+                            </Typography>
+                          </Stack>
                           <Typography variant="body2">
                             {approval.pending_renewal_reason}
                           </Typography>
