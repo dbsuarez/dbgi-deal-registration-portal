@@ -134,7 +134,15 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      await screen.findByText("Close this deal", {}, { timeout: 5000 }),
+      await screen.findByRole(
+        "img",
+        { name: /^Close this deal/ },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    // The legend explains the icons.
+    expect(
+      screen.getByRole("region", { name: "Needs action legend" }),
     ).toBeInTheDocument();
     expect(screen.getByText("North Dealer")).toBeInTheDocument();
     expect(
@@ -144,11 +152,13 @@ describe("App", () => {
       screen.getByRole("button", { name: "Group by project" }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Large text" }));
-    expect(
-      JSON.parse(localStorage.getItem("dbgi-registration-grid:admin-a") ?? "{}")
-        .textSize,
-    ).toBe("large");
+    await user.click(screen.getByRole("button", { name: "Text size" }));
+    await user.click(screen.getByRole("menuitem", { name: "Large" }));
+    const saved = JSON.parse(
+      localStorage.getItem("dbgi-registration-grid:admin-a") ?? "{}",
+    );
+    expect(saved.textSize).toBe("large");
+    expect(saved.density).toBe("standard");
     localStorage.removeItem("dbgi-registration-grid:admin-a");
   });
 

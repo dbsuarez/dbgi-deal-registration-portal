@@ -32,11 +32,14 @@ Last updated: 2026-12-03
   superadmin, by choice); `dbgi-practice` is for testing only (hide or delete at go-live); `owner-practice` is a test owner,
   switched off and back on 2026-12-03 (it reviewed two practice prices, so it cannot be deleted; hide it at go-live). Permanent normal admins `kyla.aquino` and `melvin.espino` created 2026-12-03 (staff, DBGI admin role, same 136
   permissions as `dbgi-practice`; they use the usual test password while the debug login is on; set real passwords at go-live). Not in the practice snapshot. Practice sheets sign in as Owner Practice.
-- Deal list for DBGI admins (2026-12-03): a red "Needs action" column (close a deal on a won project,
-  issue certificates, decide an outcome report, price, renewal or repeat order, review a registration; rules in
-  `_attention_rules` in `registrations/api.py`), a "Needs action (N)" filter button, a "Won by" column, a "Project
-  group" column with a "Group by project" button (sorts by project and shades each project), and a text size control
-  (four sizes, saved per person in the grid settings in the browser).
+- Deal list for DBGI admins (2026-12-03): a "Needs action" column of icons with a legend above the table (labels, icons
+  and meanings in `components/needsActionReasons.ts`; rules in `_attention_rules` in `registrations/api.py`), a
+  "Needs action (N)" filter button, a "Won by" column, and deals grouped by project by default (the "Group by project"
+  button turns it off; project order, then submission order, with each project shaded). The table's density and a Text
+  size menu (next to Density in the grid toolbar) are saved per person in the browser's grid settings.
+- Deal numbers (DBGI-000027 and so on) are the database ids. Restoring a snapshot now restarts the counters
+  (`TRUNCATE ... RESTART IDENTITY` in `restore_snapshot`), so restoring "Before practice" (no deals) makes the next
+  deal DBGI-000001. Before this fix the counter kept its old value. Also restart counters when cleaning data at go-live.
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`). Not committed or deployed yet.

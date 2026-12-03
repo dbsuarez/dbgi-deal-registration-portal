@@ -1,5 +1,6 @@
 import AddIcon from "@mui/icons-material/Add";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import FormatSizeIcon from "@mui/icons-material/FormatSize";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import {
@@ -11,11 +12,10 @@ import {
   Container,
   InputAdornment,
   Link,
+  Menu,
   MenuItem,
   Stack,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -28,17 +28,27 @@ import {
   GridToolbarFilterButton,
   gridFilterActiveItemsSelector,
   type GridColDef,
+  type GridDensity,
   type GridColumnVisibilityModel,
   type GridFilterModel,
   type GridSortModel,
   useGridApiContext,
   useGridSelector,
 } from "@mui/x-data-grid";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate } from "react-router-dom";
 
 import { getRegistrations, type RegistrationListItem } from "../api";
 import { AttentionDot } from "../components/NeedsAttention";
+import NeedsActionLegend from "../components/NeedsActionLegend";
+import { NEEDS_ACTION_REASONS } from "../components/needsActionReasons";
 import { useSession } from "../session";
 import { getStatusColor } from "../status";
 
@@ -61,6 +71,66 @@ function ExportUpIcon() {
   return <FileUploadOutlinedIcon fontSize="small" />;
 }
 
+// Text sizes for the deal table. The choice is remembered per person with the other grid settings.
+const TEXT_SIZES = [
+  { key: "small", label: "Small", font: "0.8125rem", row: 42, header: 48 },
+  { key: "medium", label: "Medium", font: "0.875rem", row: 52, header: 56 },
+  { key: "large", label: "Large", font: "1rem", row: 60, header: 62 },
+  {
+    key: "xlarge",
+    label: "Extra large",
+    font: "1.125rem",
+    row: 68,
+    header: 68,
+  },
+] as const;
+type TextSizeKey = (typeof TEXT_SIZES)[number]["key"];
+
+// The grid toolbar is built by the grid itself, so it reads the text size from here.
+const TextSizeContext = createContext<{
+  textSize: TextSizeKey;
+  setTextSize: (size: TextSizeKey) => void;
+}>({ textSize: "medium", setTextSize: () => undefined });
+
+// One button with a menu, placed next to the density selector.
+function TextSizeSelector() {
+  const { textSize, setTextSize } = useContext(TextSizeContext);
+  const [anchor, setAnchor] = useState<null | HTMLElement>(null);
+  return (
+    <>
+      <Button
+        size="small"
+        variant="text"
+        startIcon={<FormatSizeIcon />}
+        aria-haspopup="menu"
+        aria-expanded={anchor ? "true" : undefined}
+        onClick={(event) => setAnchor(event.currentTarget)}
+      >
+        Text size
+      </Button>
+      <Menu
+        anchorEl={anchor}
+        open={Boolean(anchor)}
+        onClose={() => setAnchor(null)}
+        MenuListProps={{ "aria-label": "Text size of the table" }}
+      >
+        {TEXT_SIZES.map((size) => (
+          <MenuItem
+            key={size.key}
+            selected={size.key === textSize}
+            onClick={() => {
+              setTextSize(size.key);
+              setAnchor(null);
+            }}
+          >
+            {size.label}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+}
+
 function RegistrationGridToolbar() {
   const apiRef = useGridApiContext();
   const activeFilterItems = useGridSelector(
@@ -81,6 +151,7 @@ function RegistrationGridToolbar() {
         Clear filters
       </Button>
       <GridToolbarDensitySelector />
+      <TextSizeSelector />
       <GridToolbarExport />
     </GridToolbarContainer>
   );
@@ -94,21 +165,6 @@ function loadGridPreference(key: string) {
     return {};
   }
 }
-
-// Text sizes for the deal table. The choice is remembered per person with the other grid settings.
-const TEXT_SIZES = [
-  { key: "small", label: "Small", font: "0.8125rem", row: 42, header: 48 },
-  { key: "medium", label: "Medium", font: "0.875rem", row: 52, header: 56 },
-  { key: "large", label: "Large", font: "1rem", row: 60, header: 62 },
-  {
-    key: "xlarge",
-    label: "Extra large",
-    font: "1.125rem",
-    row: 68,
-    header: 68,
-  },
-] as const;
-type TextSizeKey = (typeof TEXT_SIZES)[number]["key"];
 
 function OverflowText({ children }: { children: string }) {
   const textRef = useRef<HTMLDivElement>(null);
@@ -157,15 +213,24 @@ export default function RegistrationListPage() {
     page: 0,
     pageSize: 25,
   });
-  const [sortModel, setSortModel] = useState<GridSortModel>([
-    { field: "created_at", sort: "desc" },
-  ]);
+  // DBGI admins start with the deals grouped by project; the button beside the filters turns it off.
+  const [sortModel, setSortModel] = useState<GridSortModel>(
+    session.is_dbgi_admin
+      ? [{ field: "project_name", sort: "asc" }]
+      : [{ field: "created_at", sort: "desc" }],
+  );
   const [refreshKey, setRefreshKey] = useState(0);
   const [textSize, setTextSize] = useState<TextSizeKey>(() => {
     const saved = loadGridPreference(
       `dbgi-registration-grid:${session.username}`,
     ).textSize;
     return TEXT_SIZES.some((size) => size.key === saved) ? saved : "medium";
+  });
+  const [density, setDensity] = useState<GridDensity>(() => {
+    const saved = loadGridPreference(
+      `dbgi-registration-grid:${session.username}`,
+    ).density;
+    return saved === "compact" || saved === "comfortable" ? saved : "standard";
   });
   const textSizeSpec =
     TEXT_SIZES.find((size) => size.key === textSize) ?? TEXT_SIZES[1];
@@ -190,12 +255,14 @@ export default function RegistrationListPage() {
         widths: columnWidths,
         order: columnOrder,
         textSize,
+        density,
       }),
     );
   }, [
     columnOrder,
     columnVisibilityModel,
     columnWidths,
+    density,
     preferenceKey,
     textSize,
   ]);
@@ -268,30 +335,23 @@ export default function RegistrationListPage() {
             {
               field: "needs_action",
               headerName: "Needs action",
-              minWidth: 190,
+              minWidth: 150,
               sortable: false,
               renderCell: ({ row }) =>
                 row.id === -1 || !row.needs_action?.length ? null : (
-                  <Tooltip title={row.needs_action.join(", ")} enterDelay={300}>
-                    <Box
-                      component="span"
-                      sx={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 0.75,
-                        color: "error.main",
-                        fontWeight: 700,
-                        minWidth: 0,
-                      }}
-                    >
-                      <AttentionDot />
-                      <OverflowText>
-                        {row.needs_action.length > 1
-                          ? `${row.needs_action[0]} +${row.needs_action.length - 1}`
-                          : row.needs_action[0]}
-                      </OverflowText>
-                    </Box>
-                  </Tooltip>
+                  <Stack direction="row" spacing={0.5} alignItems="center">
+                    {NEEDS_ACTION_REASONS.filter(({ label }) =>
+                      row.needs_action?.includes(label),
+                    ).map(({ label, Icon, meaning }) => (
+                      <Tooltip key={label} title={`${label}: ${meaning}`}>
+                        <Icon
+                          fontSize="small"
+                          color="error"
+                          titleAccess={label}
+                        />
+                      </Tooltip>
+                    ))}
+                  </Stack>
                 ),
             } as GridColDef<RegistrationListItem>,
           ]
@@ -694,26 +754,6 @@ export default function RegistrationListPage() {
         >
           Clear all filters
         </Button>
-        <ToggleButtonGroup
-          exclusive
-          size="small"
-          value={textSize}
-          aria-label="Text size of the table"
-          onChange={(_event, value: TextSizeKey | null) => {
-            if (value) setTextSize(value);
-          }}
-        >
-          {TEXT_SIZES.map((size, index) => (
-            <ToggleButton
-              key={size.key}
-              value={size.key}
-              aria-label={`${size.label} text`}
-              sx={{ px: 1.25, fontSize: 12 + index * 2, lineHeight: 1 }}
-            >
-              A
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
         <Button
           variant="outlined"
           startIcon={loading ? <CircularProgress size={16} /> : <RefreshIcon />}
@@ -728,107 +768,117 @@ export default function RegistrationListPage() {
           {error}
         </Alert>
       )}
-      <Box sx={{ height: 620, bgcolor: "background.paper" }}>
-        <DataGrid
-          rows={[
-            ...rows,
-            {
-              id: -1,
-              reference: "Grand total",
-              project_title: "",
-              company_name: "",
-              end_user_name: "",
-              end_user_id: null,
-              end_user_status: null,
-              end_user_status_label: null,
-              status: "",
-              status_label: "",
-              project_status: null,
-              project_status_label: "",
-              price_status: "",
-              price_status_label: "",
-              total_requested_value: grandTotal,
-              bid_date: "",
-              age_days: 0,
-              needs_review: false,
-              created_at: "",
-              version: 0,
-            },
-          ]}
-          columns={columns}
-          columnVisibilityModel={columnVisibilityModel}
-          onColumnVisibilityModelChange={setColumnVisibilityModel}
-          onColumnWidthChange={({ colDef, width }) =>
-            setColumnWidths((current) => ({
-              ...current,
-              [colDef.field]: width,
-            }))
-          }
-          onColumnOrderChange={({ oldIndex, targetIndex }) =>
-            setColumnOrder((current) => {
-              const fields = current.length
-                ? [...current]
-                : columns.map((column) => column.field);
-              const [moved] = fields.splice(oldIndex, 1);
-              fields.splice(targetIndex, 0, moved);
-              return fields;
-            })
-          }
-          rowCount={total}
-          loading={loading}
-          paginationMode="server"
-          sortingMode="server"
-          paginationModel={paginationModel}
-          onPaginationModelChange={setPaginationModel}
-          sortModel={sortModel}
-          onSortModelChange={setSortModel}
-          filterModel={filterModel}
-          onFilterModelChange={setFilterModel}
-          pageSizeOptions={[10, 25, 50, 100]}
-          disableRowSelectionOnClick
-          rowHeight={textSizeSpec.row}
-          columnHeaderHeight={textSizeSpec.header}
-          onRowDoubleClick={({ row }) => navigate(`/registrations/${row.id}/`)}
-          showToolbar
-          slots={{ toolbar: RegistrationGridToolbar, exportIcon: ExportUpIcon }}
-          localeText={{
-            paginationDisplayedRows: ({ from, to, count }) =>
-              `${from}-${to} of ${count === -1 ? `more than ${to}` : count}`,
-          }}
-          getRowClassName={({ row }) =>
-            [
-              row.id === -1 ? "grand-total-row" : "",
-              row.needs_action?.length ? "needs-action-row" : "",
-              groupedByProject && projectGroups.starts.has(row.id)
-                ? "project-start-row"
-                : "",
-              groupedByProject && projectGroups.odd.has(row.id)
-                ? "project-odd-row"
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" ")
-          }
-          sx={{
-            border: 0,
-            fontSize: textSizeSpec.font,
-            "& .MuiChip-root": { fontSize: "inherit" },
-            "& .needs-action-row": { bgcolor: "rgba(211, 47, 47, 0.08)" },
-            "& .project-odd-row:not(.needs-action-row)": {
-              bgcolor: "action.hover",
-            },
-            "& .project-start-row": {
-              borderTop: 2,
-              borderColor: "primary.main",
-            },
-            "& .grand-total-row": {
-              bgcolor: "action.hover",
-              borderTop: 1,
-              borderColor: "divider",
-            },
-          }}
-        />
-      </Box>
+      {session.is_dbgi_admin && <NeedsActionLegend />}
+      <TextSizeContext.Provider value={{ textSize, setTextSize }}>
+        <Box sx={{ height: 620, bgcolor: "background.paper" }}>
+          <DataGrid
+            rows={[
+              ...rows,
+              {
+                id: -1,
+                reference: "Grand total",
+                project_title: "",
+                company_name: "",
+                end_user_name: "",
+                end_user_id: null,
+                end_user_status: null,
+                end_user_status_label: null,
+                status: "",
+                status_label: "",
+                project_status: null,
+                project_status_label: "",
+                price_status: "",
+                price_status_label: "",
+                total_requested_value: grandTotal,
+                bid_date: "",
+                age_days: 0,
+                needs_review: false,
+                created_at: "",
+                version: 0,
+              },
+            ]}
+            columns={columns}
+            columnVisibilityModel={columnVisibilityModel}
+            onColumnVisibilityModelChange={setColumnVisibilityModel}
+            onColumnWidthChange={({ colDef, width }) =>
+              setColumnWidths((current) => ({
+                ...current,
+                [colDef.field]: width,
+              }))
+            }
+            onColumnOrderChange={({ oldIndex, targetIndex }) =>
+              setColumnOrder((current) => {
+                const fields = current.length
+                  ? [...current]
+                  : columns.map((column) => column.field);
+                const [moved] = fields.splice(oldIndex, 1);
+                fields.splice(targetIndex, 0, moved);
+                return fields;
+              })
+            }
+            rowCount={total}
+            loading={loading}
+            paginationMode="server"
+            sortingMode="server"
+            paginationModel={paginationModel}
+            onPaginationModelChange={setPaginationModel}
+            sortModel={sortModel}
+            onSortModelChange={setSortModel}
+            filterModel={filterModel}
+            onFilterModelChange={setFilterModel}
+            pageSizeOptions={[10, 25, 50, 100]}
+            disableRowSelectionOnClick
+            density={density}
+            onDensityChange={setDensity}
+            rowHeight={textSizeSpec.row}
+            columnHeaderHeight={textSizeSpec.header}
+            onRowDoubleClick={({ row }) =>
+              navigate(`/registrations/${row.id}/`)
+            }
+            showToolbar
+            slots={{
+              toolbar: RegistrationGridToolbar,
+              exportIcon: ExportUpIcon,
+            }}
+            localeText={{
+              paginationDisplayedRows: ({ from, to, count }) =>
+                `${from}-${to} of ${count === -1 ? `more than ${to}` : count}`,
+            }}
+            getRowClassName={({ row }) =>
+              [
+                row.id === -1 ? "grand-total-row" : "",
+                row.needs_action?.length ? "needs-action-row" : "",
+                groupedByProject && projectGroups.starts.has(row.id)
+                  ? "project-start-row"
+                  : "",
+                groupedByProject && projectGroups.odd.has(row.id)
+                  ? "project-odd-row"
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" ")
+            }
+            sx={{
+              border: 0,
+              fontSize: textSizeSpec.font,
+              "& .MuiChip-root": { fontSize: "inherit" },
+              "& .needs-action-row": { bgcolor: "rgba(211, 47, 47, 0.08)" },
+              "& .project-odd-row:not(.needs-action-row)": {
+                bgcolor: "action.hover",
+              },
+              "& .project-start-row": {
+                borderTop: 2,
+                borderColor: "primary.main",
+              },
+              "& .grand-total-row": {
+                bgcolor: "action.hover",
+                borderTop: 1,
+                borderColor: "divider",
+              },
+            }}
+          />
+        </Box>
+      </TextSizeContext.Provider>
     </Container>
   );
 }

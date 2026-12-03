@@ -156,7 +156,11 @@ def restore_snapshot(name):
         upgraded = Path(handle.name)
     try:
         with transaction.atomic():
-            statements = connection.ops.sql_flush(no_style(), tables, allow_cascade=True)
+            # Numbers (DBGI-000001) are the record ids, so the counters restart with the data.
+            # Without this, a snapshot with no deals left the next new deal at the old counter.
+            statements = connection.ops.sql_flush(
+                no_style(), tables, reset_sequences=True, allow_cascade=True
+            )
             connection.ops.execute_sql_flush(statements)
             call_command("loaddata", str(upgraded or folder / "data.json"), verbosity=0)
             transaction.on_commit(lambda: _restore_files(folder))
