@@ -1817,7 +1817,14 @@ def _attention_rules(user):
             "Decide outcome report",
             Q(outcome_reports__status=ProjectOutcomeReport.Status.PENDING) & open_deal,
         ),
-        ("Decide price", Q(category_approvals__status__in=price_waiting) & open_deal),
+        (
+            # Once the project is won the bid is over, so a price still waiting is not something
+            # DBGI needs to act on (the action stays on the deal page, it is just not flagged).
+            "Decide price",
+            Q(category_approvals__status__in=price_waiting)
+            & open_deal
+            & ~Q(opportunity_scope__opportunity__project_status=won),
+        ),
         (
             "Decide renewal",
             Q(category_approvals__renewals__status=PriceApprovalRenewal.Status.PENDING) & open_deal,

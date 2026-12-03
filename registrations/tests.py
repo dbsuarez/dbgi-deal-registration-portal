@@ -2381,6 +2381,18 @@ class RegistrationApiTests(TestCase):
         self.assertTrue(detail_b["lost_to_winner"])
         detail_a = self.client.get(f"/api/v1/registrations/{self.registration_a.pk}").json()
         self.assertFalse(detail_a["lost_to_winner"])
+        # A price still pending after the project was won is no longer flagged, even on the winner.
+        RegistrationCategoryApproval.objects.update_or_create(
+            registration=self.registration_a,
+            category="Laser Printers",
+            defaults={"status": RegistrationCategoryApproval.Status.PENDING},
+        )
+        after = next(
+            row
+            for row in self.client.get("/api/v1/registrations").json()["items"]
+            if row["id"] == self.registration_a.pk
+        )
+        self.assertNotIn("Decide price", after["needs_action"])
         self.assertGreaterEqual(listed["needs_action_total"], 2)
         # A registration waiting for review is always listed first, before prices and the rest.
         from .api import _attention_rules

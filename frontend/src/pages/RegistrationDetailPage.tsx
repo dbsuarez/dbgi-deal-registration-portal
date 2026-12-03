@@ -220,8 +220,10 @@ export default function RegistrationDetailPage() {
         )
       : [];
   // A price waits for a decision: DBGI admins decide a pending price; the owner decides one sent up.
+  // Once the project is won the bid is over, so a price still waiting is not flagged (the button stays).
+  const projectWon = registration?.project_status === "won";
   const pricesWaiting =
-    session.is_dbgi_admin && !lostToWinner
+    session.is_dbgi_admin && !lostToWinner && !projectWon
       ? (registration?.category_approvals ?? []).filter(
           (approval) =>
             approval.can_decide &&

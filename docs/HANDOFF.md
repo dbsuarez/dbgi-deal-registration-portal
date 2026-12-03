@@ -37,7 +37,7 @@ Last updated: 2026-12-03
   end-user, deal count, bid total, project status, "Won by" and "N need action", a fold arrow, and unlinked deals in a
   last block. The server pages by project (`group_by_project=true` on `/registrations`, `_grouped_registration_page`),
   never splitting a project. Needs action icons plus a legend (`components/needsActionReasons.ts`; rules in
-  `_attention_rules` in `registrations/api.py`: Review registration first; a deal whose project another company won only ever shows "Close this deal", the winner's deal keeps price, renewal and repeat order; the deal page shows one "Cancel deal" prompt via `lost_to_winner`), a "Needs action (N)" filter, and
+  `_attention_rules` in `registrations/api.py`: Review registration first; a deal whose project another company won only ever shows "Close this deal", a pending price is not flagged on any deal once the project is won (the Decide price button stays); the winner's deal keeps renewal and repeat order; the deal page shows one "Cancel deal" prompt via `lost_to_winner`), a "Needs action (N)" filter, and
   the shared `BlockViewToolbar` (Expand all, Collapse all, Density with icons, Text size, Export CSV; saved per person).
   Companies keep the data-grid table (`PartnerDealsPage` in `RegistrationListPage.tsx`).
 - Rankings (2026-12-03): each project is its own block (`components/RankingBlock.tsx`, fixed layout): leader or "Your
