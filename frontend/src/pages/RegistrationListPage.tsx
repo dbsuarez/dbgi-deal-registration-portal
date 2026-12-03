@@ -1,6 +1,4 @@
 import AddIcon from "@mui/icons-material/Add";
-import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
-import FormatSizeIcon from "@mui/icons-material/FormatSize";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import {
@@ -12,7 +10,6 @@ import {
   Container,
   InputAdornment,
   Link,
-  Menu,
   MenuItem,
   Stack,
   TextField,
@@ -28,25 +25,21 @@ import {
   GridToolbarFilterButton,
   gridFilterActiveItemsSelector,
   type GridColDef,
-  type GridDensity,
-  type GridColumnVisibilityModel,
   type GridFilterModel,
   type GridSortModel,
   useGridApiContext,
   useGridSelector,
 } from "@mui/x-data-grid";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { getRegistrations, type RegistrationListItem } from "../api";
 import { AttentionDot } from "../components/NeedsAttention";
+import {
+  ExportUpIcon,
+  TextSizeSelector,
+} from "../components/GridSettingsToolbar";
+import { TextSizeContext, useGridSettings } from "../gridSettings";
 import NeedsActionLegend from "../components/NeedsActionLegend";
 import { NEEDS_ACTION_REASONS } from "../components/needsActionReasons";
 import { useSession } from "../session";
@@ -65,70 +58,6 @@ function formatDateTime(value: string) {
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}`;
-}
-
-function ExportUpIcon() {
-  return <FileUploadOutlinedIcon fontSize="small" />;
-}
-
-// Text sizes for the deal table. The choice is remembered per person with the other grid settings.
-const TEXT_SIZES = [
-  { key: "small", label: "Small", font: "0.8125rem", row: 42, header: 48 },
-  { key: "medium", label: "Medium", font: "0.875rem", row: 52, header: 56 },
-  { key: "large", label: "Large", font: "1rem", row: 60, header: 62 },
-  {
-    key: "xlarge",
-    label: "Extra large",
-    font: "1.125rem",
-    row: 68,
-    header: 68,
-  },
-] as const;
-type TextSizeKey = (typeof TEXT_SIZES)[number]["key"];
-
-// The grid toolbar is built by the grid itself, so it reads the text size from here.
-const TextSizeContext = createContext<{
-  textSize: TextSizeKey;
-  setTextSize: (size: TextSizeKey) => void;
-}>({ textSize: "medium", setTextSize: () => undefined });
-
-// One button with a menu, placed next to the density selector.
-function TextSizeSelector() {
-  const { textSize, setTextSize } = useContext(TextSizeContext);
-  const [anchor, setAnchor] = useState<null | HTMLElement>(null);
-  return (
-    <>
-      <Button
-        size="small"
-        variant="text"
-        startIcon={<FormatSizeIcon />}
-        aria-haspopup="menu"
-        aria-expanded={anchor ? "true" : undefined}
-        onClick={(event) => setAnchor(event.currentTarget)}
-      >
-        Text size
-      </Button>
-      <Menu
-        anchorEl={anchor}
-        open={Boolean(anchor)}
-        onClose={() => setAnchor(null)}
-        MenuListProps={{ "aria-label": "Text size of the table" }}
-      >
-        {TEXT_SIZES.map((size) => (
-          <MenuItem
-            key={size.key}
-            selected={size.key === textSize}
-            onClick={() => {
-              setTextSize(size.key);
-              setAnchor(null);
-            }}
-          >
-            {size.label}
-          </MenuItem>
-        ))}
-      </Menu>
-    </>
-  );
 }
 
 function RegistrationGridToolbar() {
@@ -155,15 +84,6 @@ function RegistrationGridToolbar() {
       <GridToolbarExport />
     </GridToolbarContainer>
   );
-}
-
-function loadGridPreference(key: string) {
-  if (typeof localStorage?.getItem !== "function") return {};
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "{}");
-  } catch {
-    return {};
-  }
 }
 
 function OverflowText({ children }: { children: string }) {
@@ -220,52 +140,10 @@ export default function RegistrationListPage() {
       : [{ field: "created_at", sort: "desc" }],
   );
   const [refreshKey, setRefreshKey] = useState(0);
-  const [textSize, setTextSize] = useState<TextSizeKey>(() => {
-    const saved = loadGridPreference(
-      `dbgi-registration-grid:${session.username}`,
-    ).textSize;
-    return TEXT_SIZES.some((size) => size.key === saved) ? saved : "medium";
-  });
-  const [density, setDensity] = useState<GridDensity>(() => {
-    const saved = loadGridPreference(
-      `dbgi-registration-grid:${session.username}`,
-    ).density;
-    return saved === "compact" || saved === "comfortable" ? saved : "standard";
-  });
-  const textSizeSpec =
-    TEXT_SIZES.find((size) => size.key === textSize) ?? TEXT_SIZES[1];
-  const preferenceKey = `dbgi-registration-grid:${session.username}`;
-  const [columnVisibilityModel, setColumnVisibilityModel] =
-    useState<GridColumnVisibilityModel>(
-      () => loadGridPreference(preferenceKey).visibility ?? {},
-    );
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(
-    () => loadGridPreference(preferenceKey).widths ?? {},
+  const settings = useGridSettings(
+    `dbgi-registration-grid:${session.username}`,
   );
-  const [columnOrder, setColumnOrder] = useState<string[]>(
-    () => loadGridPreference(preferenceKey).order ?? [],
-  );
-
-  useEffect(() => {
-    if (typeof localStorage?.setItem !== "function") return;
-    localStorage.setItem(
-      preferenceKey,
-      JSON.stringify({
-        visibility: columnVisibilityModel,
-        widths: columnWidths,
-        order: columnOrder,
-        textSize,
-        density,
-      }),
-    );
-  }, [
-    columnOrder,
-    columnVisibilityModel,
-    columnWidths,
-    density,
-    preferenceKey,
-    textSize,
-  ]);
+  const textSizeSpec = settings.spec;
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -561,28 +439,11 @@ export default function RegistrationListPage() {
     ],
     [maxNeedsActionIcons, session.is_dbgi_admin, textScale],
   );
-  const columns = useMemo(() => {
-    const positions = new Map(
-      columnOrder.map((field, index) => [field, index]),
-    );
-    return baseColumns
-      .map((column) => {
-        const savedWidth = columnWidths[column.field];
-        return {
-          ...column,
-          width: savedWidth ?? column.width,
-          flex: savedWidth == null ? column.flex : undefined,
-        };
-      })
-      .sort((left, right) => {
-        const leftPosition = positions.get(left.field);
-        const rightPosition = positions.get(right.field);
-        if (leftPosition == null && rightPosition == null) return 0;
-        if (leftPosition == null) return 1;
-        if (rightPosition == null) return -1;
-        return leftPosition - rightPosition;
-      });
-  }, [baseColumns, columnOrder, columnWidths]);
+  const arrangeColumns = settings.arrange;
+  const columns = useMemo(
+    () => arrangeColumns(baseColumns),
+    [arrangeColumns, baseColumns],
+  );
 
   const groupedByProject = sortModel[0]?.field === "project_name";
   // With the list grouped by project, mark where each project starts and shade every other project.
@@ -780,7 +641,7 @@ export default function RegistrationListPage() {
         </Alert>
       )}
       {session.is_dbgi_admin && <NeedsActionLegend />}
-      <TextSizeContext.Provider value={{ textSize, setTextSize }}>
+      <TextSizeContext.Provider value={settings.textSizeContext}>
         <Box sx={{ height: 620, bgcolor: "background.paper" }}>
           <DataGrid
             rows={[
@@ -809,23 +670,9 @@ export default function RegistrationListPage() {
               },
             ]}
             columns={columns}
-            columnVisibilityModel={columnVisibilityModel}
-            onColumnVisibilityModelChange={setColumnVisibilityModel}
-            onColumnWidthChange={({ colDef, width }) =>
-              setColumnWidths((current) => ({
-                ...current,
-                [colDef.field]: width,
-              }))
-            }
+            {...settings.gridProps}
             onColumnOrderChange={({ oldIndex, targetIndex }) =>
-              setColumnOrder((current) => {
-                const fields = current.length
-                  ? [...current]
-                  : columns.map((column) => column.field);
-                const [moved] = fields.splice(oldIndex, 1);
-                fields.splice(targetIndex, 0, moved);
-                return fields;
-              })
+              settings.moveColumn(columns, oldIndex, targetIndex)
             }
             rowCount={total}
             loading={loading}
@@ -839,10 +686,6 @@ export default function RegistrationListPage() {
             onFilterModelChange={setFilterModel}
             pageSizeOptions={[10, 25, 50, 100]}
             disableRowSelectionOnClick
-            density={density}
-            onDensityChange={setDensity}
-            rowHeight={textSizeSpec.row}
-            columnHeaderHeight={textSizeSpec.header}
             onRowDoubleClick={({ row }) =>
               navigate(`/registrations/${row.id}/`)
             }

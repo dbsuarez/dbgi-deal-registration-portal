@@ -908,6 +908,13 @@ test("DBGI administrator can view opportunity rankings", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("IT Avenue", { exact: true })).toBeVisible();
   await expect(page.getByText("Lexmark", { exact: true })).toBeVisible();
+  // The project is a heading row above its ranked companies, and the table has the usual settings.
+  await expect(
+    page.getByText("Quezon City Public Schools Printer Procurement 2027"),
+  ).toBeVisible();
+  await expect(page.getByText("2 companies")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Text size" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Density" })).toBeVisible();
   const explainButton = page.getByLabel("Explain opportunity rankings");
   await explainButton.focus();
   await page.keyboard.press("Enter");

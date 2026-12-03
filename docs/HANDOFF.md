@@ -40,6 +40,10 @@ Last updated: 2026-12-03
 - Deal numbers (DBGI-000027 and so on) are the database ids. Restoring a snapshot now restarts the counters
   (`TRUNCATE ... RESTART IDENTITY` in `restore_snapshot`), so restoring "Before practice" (no deals) makes the next
   deal DBGI-000001. Before this fix the counter kept its old value. Also restart counters when cleaning data at go-live.
+- Rankings (2026-12-03): each project is a heading row (opportunity, scope, company count, Merge) above its ranked
+  companies, and the table has the same settings as the deal list (Columns, Density, Text size, Export; saved per person
+  under `dbgi-rankings-grid:<username>`). Both tables share `src/gridSettings.ts` (hook `useGridSettings`) and
+  `components/GridSettingsToolbar.tsx`. Rankings columns are not sortable or filterable (heading rows would break it).
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`). Not committed or deployed yet.
