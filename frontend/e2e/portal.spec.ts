@@ -913,6 +913,10 @@ test("DBGI administrator can view opportunity rankings", async ({ page }) => {
     page.getByText("Quezon City Public Schools Printer Procurement 2027"),
   ).toBeVisible();
   await expect(page.getByText("2 companies")).toBeVisible();
+  await expect(page.locator(".project-heading-cell")).toHaveCSS(
+    "justify-content",
+    "flex-start",
+  );
   await expect(page.getByRole("button", { name: "Text size" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Density" })).toBeVisible();
   const explainButton = page.getByLabel("Explain opportunity rankings");

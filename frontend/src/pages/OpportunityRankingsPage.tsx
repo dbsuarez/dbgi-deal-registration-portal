@@ -233,6 +233,8 @@ export default function OpportunityRankingsPage() {
         align: "right",
         headerAlign: "right",
         sortable: false,
+        // Rank numbers sit on the right, but a project heading reads from the left.
+        cellClassName: ({ row }) => (row.isGroup ? "project-heading-cell" : ""),
         renderCell: ({ row }) =>
           row.isGroup ? (
             <Stack
@@ -422,6 +424,10 @@ export default function OpportunityRankingsPage() {
                 borderColor: "primary.main",
               },
               "& .project-heading-row:hover": { bgcolor: "action.hover" },
+              "& .project-heading-cell": {
+                justifyContent: "flex-start",
+                textAlign: "left",
+              },
             }}
           />
           <TablePagination
