@@ -1090,7 +1090,7 @@ test("company user can read DBGI's change request instructions", async ({
         events: [
           {
             id: 2,
-            event_type: "Request changes",
+            event_type: "Return for changes",
             details: "Attach the request for quotation reference number.",
             actor_name: "DBGI Admin",
             created_at: "2026-10-26T07:54:00Z",
@@ -1112,8 +1112,13 @@ test("company user can read DBGI's change request instructions", async ({
 
   await page.goto("/registrations/7/");
 
+  // The instructions are in the "What happens next?" box at the top, and also under Activity.
+  await expect(page.getByText("What DBGI asked you to change:")).toBeVisible();
   await expect(
     page.getByText("Attach the request for quotation reference number."),
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: "Edit registration" }).first(),
   ).toBeVisible();
   await expect(page.getByText("View 1 change")).toBeVisible();
 });
@@ -1366,7 +1371,7 @@ test("DBGI administrator can inspect a suggestion and start review", async ({
     page.getByRole("radio", { name: /Link to an existing opportunity/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole("radio", { name: /Request changes/ }),
+    page.getByRole("radio", { name: /Return for changes/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("radio", { name: /Reject registration/ }),

@@ -786,7 +786,7 @@ class MatchingSuggestion(models.Model):
 class RegistrationReviewDecision(models.Model):
     class Decision(models.TextChoices):
         START_REVIEW = "start_review", "Start review"
-        REQUEST_CHANGES = "request_changes", "Request changes"
+        REQUEST_CHANGES = "request_changes", "Return for changes"
         CONFIRM_MATCH = "confirm_match", "Confirm eligible match"
         REJECT = "reject", "Reject"
 

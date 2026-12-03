@@ -69,7 +69,7 @@ from .notifications import (
     notify_repeat_order_decision,
     notify_submission,
 )
-from .owner import owner_overview
+from .owner import owner_overview, owner_price_queue
 from .price_rules import price_warnings, project_price_rows, rank_text
 from .project_changes import (
     PROJECT_CHANGE_EVENTS,
@@ -732,15 +732,7 @@ def session(request):
         "is_owner": request.user.is_price_owner,
         "is_superuser": request.user.is_superuser,
         # For the owner's menu and home page: prices waiting for his approval.
-        "owner_waiting_count": (
-            RegistrationCategoryApproval.objects.filter(
-                status=RegistrationCategoryApproval.Status.OWNER_REVIEW
-            )
-            .exclude(registration__status=Registration.Status.CLOSED)
-            .count()
-            if request.user.is_price_owner
-            else 0
-        ),
+        "owner_waiting_count": (len(owner_price_queue()[0]) if request.user.is_price_owner else 0),
         "is_debug": settings.DEBUG,
         "form_rules": _form_rules(),
         "one_working_day_ends": add_working_days(timezone.now(), 1),
@@ -1817,14 +1809,7 @@ def _attention_rules(user):
             "Decide outcome report",
             Q(outcome_reports__status=ProjectOutcomeReport.Status.PENDING) & open_deal,
         ),
-        (
-            # Once the project is won the bid is over, so a price still waiting is not something
-            # DBGI needs to act on (the action stays on the deal page, it is just not flagged).
-            "Decide price",
-            Q(category_approvals__status__in=price_waiting)
-            & open_deal
-            & ~Q(opportunity_scope__opportunity__project_status=won),
-        ),
+        ("Decide price", Q(category_approvals__status__in=price_waiting) & open_deal),
         (
             "Decide renewal",
             Q(category_approvals__renewals__status=PriceApprovalRenewal.Status.PENDING) & open_deal,
@@ -3203,6 +3188,8 @@ class OwnerApprovalRow(Schema):
     proposed_by_name: str | None
     rationale: str
     waiting_since: datetime | None
+    # Set when the project was already won: the price is still listed, but needs no decision.
+    not_needed_reason: str | None = None
     items: list[OwnerApprovalItem]
 
 
@@ -3216,16 +3203,9 @@ def list_owner_approvals(request):
     Only the owner and superadmins can see the list; only the owner can decide them."""
     if not (request.user.is_price_owner or request.user.is_superuser):
         return Status(403, {"code": "owner_required", "message": "This page is for the owner."})
-    approvals = (
-        RegistrationCategoryApproval.objects.filter(
-            status=RegistrationCategoryApproval.Status.OWNER_REVIEW
-        )
-        .exclude(registration__status=Registration.Status.CLOSED)
-        .select_related("registration__company", "proposed_by")
-        .order_by("registration__bid_date", "reviewed_at", "id")
-    )
+    needed, not_needed = owner_price_queue()
     rows = []
-    for approval in approvals:
+    for approval, not_needed_reason in [*needed, *not_needed]:
         items = list(
             approval.registration.items.filter(product__category=approval.category)
             .select_related("product")
@@ -3281,6 +3261,7 @@ def list_owner_approvals(request):
                 ),
                 "rationale": approval.rationale,
                 "waiting_since": approval.reviewed_at,
+                "not_needed_reason": not_needed_reason,
                 "items": lines,
             }
         )

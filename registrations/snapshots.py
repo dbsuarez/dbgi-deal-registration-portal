@@ -113,7 +113,8 @@ def upgrade_records(records):
     """Bring records from an older snapshot up to today's fields. Returns True if any changed.
 
     2026-11-19 (migration 0043): Close deal replaced Withdraw. withdrawn_at became closed_at, and a
-    Withdrawn deal became Closed with the reason "Withdrawn by the company".
+    Withdrawn deal became Closed with the reason "Withdrawn by the company". 2026-12-03 (migration
+    0049): Request changes became Return for changes in Activity.
     """
     changed = False
     for record in records:
@@ -135,6 +136,13 @@ def upgrade_records(records):
             and fields.get("event_type") == "registration_withdrawn"
         ):
             fields["event_type"] = "registration_closed"
+            changed = True
+        elif (
+            model == "registrations.registrationevent"
+            and fields.get("event_type") == "Request changes"
+        ):
+            # 2026-12-03 (migration 0049): the review action became "Return for changes".
+            fields["event_type"] = "Return for changes"
             changed = True
     return changed
 

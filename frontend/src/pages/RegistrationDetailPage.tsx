@@ -220,10 +220,8 @@ export default function RegistrationDetailPage() {
         )
       : [];
   // A price waits for a decision: DBGI admins decide a pending price; the owner decides one sent up.
-  // Once the project is won the bid is over, so a price still waiting is not flagged (the button stays).
-  const projectWon = registration?.project_status === "won";
   const pricesWaiting =
-    session.is_dbgi_admin && !lostToWinner && !projectWon
+    session.is_dbgi_admin && !lostToWinner
       ? (registration?.category_approvals ?? []).filter(
           (approval) =>
             approval.can_decide &&
@@ -545,6 +543,17 @@ export default function RegistrationDetailPage() {
     "review_required",
   ].includes(registration.status);
   const isUnderReview = registration.status === "under_review";
+  // What DBGI wrote when it returned or rejected the registration, shown right where the company looks first
+  // (the full history stays under Activity). Events are newest first.
+  const dbgiMessageEvent = !session.is_dbgi_admin
+    ? registration.events.find(
+        (event) =>
+          (registration.status === "changes_requested" &&
+            event.event_type === "Return for changes") ||
+          (registration.status === "rejected" && event.event_type === "Reject"),
+      )
+    : undefined;
+  const dbgiMessage = dbgiMessageEvent?.details?.trim() ?? "";
   // Events are newest first; the latest match decision says who matched it.
   const latestMatchEvent = registration.events.find((event) =>
     ["Automatically matched", "Confirm eligible match"].includes(
@@ -557,7 +566,7 @@ export default function RegistrationDetailPage() {
   const finalDecisionAction = {
     link_existing: "Link existing opportunity",
     create_new: "Create and link new opportunity",
-    request_changes: "Request changes",
+    request_changes: "Return for changes",
     reject: "Reject registration",
   }[finalDecision];
 
@@ -728,6 +737,33 @@ export default function RegistrationDetailPage() {
             What happens next?
           </Typography>
           <Typography>{companyNextStep(registration.status)}</Typography>
+          {dbgiMessage && (
+            <Alert
+              severity={
+                registration.status === "rejected" ? "error" : "warning"
+              }
+              sx={{ mt: 1.5, whiteSpace: "pre-wrap" }}
+              action={
+                registration.can_edit ? (
+                  <Button
+                    color="inherit"
+                    size="small"
+                    startIcon={<EditIcon />}
+                    onClick={() => navigate("edit/")}
+                  >
+                    Edit registration
+                  </Button>
+                ) : undefined
+              }
+            >
+              <strong>
+                {registration.status === "rejected"
+                  ? "DBGI's explanation:"
+                  : "What DBGI asked you to change:"}
+              </strong>{" "}
+              {dbgiMessage}
+            </Alert>
+          )}
           {registration.status === "eligible_matched" &&
             registration.opportunity_scope_label && (
               <Typography sx={{ mt: 1 }}>
@@ -960,7 +996,7 @@ export default function RegistrationDetailPage() {
                     ],
                     [
                       "request_changes",
-                      "Request changes",
+                      "Return for changes",
                       "Send exact correction instructions to the company.",
                     ],
                     [

@@ -149,6 +149,46 @@ def _thin_margins(today, limit_percent):
     return sorted(thin, key=lambda row: row["margin_percent"])
 
 
+def price_not_needed_reason(registration):
+    """Why a price waiting for the owner no longer needs a decision, or None when it still does.
+
+    Only a company that lost needs nothing: another company won its project. The company that won
+    still needs its price approved, so its deals stay in the owner's queue.
+    """
+    if not registration.opportunity_scope_id:
+        return None
+    opportunity = registration.opportunity_scope.opportunity
+    if (
+        opportunity.project_status == Opportunity.ProjectStatus.WON
+        and opportunity.won_by_company_id
+        and opportunity.won_by_company_id != registration.company_id
+    ):
+        return "Not needed: another company won this project."
+    return None
+
+
+def owner_price_queue():
+    """Prices waiting for the owner, as (needed, not_needed) lists of (approval, reason). Both are
+    oldest bid first. Nothing is removed: a price that is no longer needed is still listed."""
+    approvals = (
+        RegistrationCategoryApproval.objects.filter(
+            status=RegistrationCategoryApproval.Status.OWNER_REVIEW
+        )
+        .exclude(registration__status=Registration.Status.CLOSED)
+        .select_related(
+            "registration__company",
+            "registration__opportunity_scope__opportunity",
+            "proposed_by",
+        )
+        .order_by("registration__bid_date", "reviewed_at", "id")
+    )
+    needed, not_needed = [], []
+    for approval in approvals:
+        reason = price_not_needed_reason(approval.registration)
+        (not_needed if reason else needed).append((approval, reason))
+    return needed, not_needed
+
+
 def owner_overview(today=None):
     today = today or timezone.localdate()
     rules = PortalSetting.current()
@@ -177,9 +217,7 @@ def owner_overview(today=None):
         .exclude(opportunity_scope__opportunity__project_status__in=CLOSED_PROJECTS)
     )
 
-    waiting_for_owner = RegistrationCategoryApproval.objects.filter(
-        status=RegistrationCategoryApproval.Status.OWNER_REVIEW
-    ).exclude(registration__status=Registration.Status.CLOSED)
+    waiting_for_owner = [approval for approval, _reason in owner_price_queue()[0]]
 
     upcoming = list(
         _deals()
@@ -204,12 +242,14 @@ def owner_overview(today=None):
         )
         .order_by("updated_at")
     )
-    stuck_prices = list(
-        waiting_for_owner.filter(
-            reviewed_at__lt=now - timedelta(days=rules.overview_stuck_owner_days)
-        )
-        .select_related("registration__company")
-        .order_by("reviewed_at")
+    stuck_prices = sorted(
+        (
+            approval
+            for approval in waiting_for_owner
+            if approval.reviewed_at
+            and approval.reviewed_at < now - timedelta(days=rules.overview_stuck_owner_days)
+        ),
+        key=lambda approval: approval.reviewed_at,
     )
 
     wins = list(
@@ -260,7 +300,7 @@ def owner_overview(today=None):
 
     return {
         "today": today,
-        "waiting_for_owner": waiting_for_owner.count(),
+        "waiting_for_owner": len(waiting_for_owner),
         "month": {
             "label": this_month.strftime("%B %Y"),
             "new_deals": Registration.objects.filter(

@@ -440,6 +440,8 @@ export type OwnerApproval = {
   proposed_by_name: string | null;
   rationale: string;
   waiting_since: string | null;
+  // Set when another company won the project: still listed, but no decision is needed.
+  not_needed_reason?: string | null;
   items: {
     item_id: number;
     name: string;

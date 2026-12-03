@@ -33,14 +33,14 @@ CASES = [
             ),
             (
                 "DBGI",
-                "Open the deal, type a reason, and click **Start review**. Choose **Request changes**, type what to fix "
-                "(for example: add the name of the person who sent the request for quotation), and click **Request "
-                "changes**.",
+                "Open the deal, type a reason, and click **Start review**. Choose **Return for changes**, type what to fix "
+                "(for example: add the name of the person who sent the request for quotation), and click **Return "
+                "for changes**.",
                 "18 to 20",
             ),
             (
                 "Your company",
-                "Open the deal. It says **Returned for changes**. Read DBGI's instructions under **Activity**. Click "
+                "Open the deal. It says **Returned for changes**. Read DBGI's instructions in the yellow box at the top, then click "
                 "**Edit registration**, add a name to the attachment description, and click **Save changes**. It says "
                 "**Resubmitted**.",
                 "21, 22",

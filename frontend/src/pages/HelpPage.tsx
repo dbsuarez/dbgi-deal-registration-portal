@@ -225,7 +225,7 @@ const adminScenarios: PracticeScenario[] = [
       "Use a registration whose attachments or business details need a specific correction.",
     steps: [
       "Start review as the DBGI administrator.",
-      "Select Request changes and write an exact, actionable reason.",
+      "Select Return for changes and write an exact, actionable reason.",
       "Sign in as the company user, open the notification, edit the requested fields, and submit again.",
       "Sign back in as the administrator and compare Activity's previous and current values.",
       "Start review again and make the appropriate final decision.",
@@ -603,7 +603,7 @@ export default function HelpPage() {
               </ListItem>
               <ListItem disableGutters>
                 <ListItemText
-                  primary="Request changes"
+                  primary="Return for changes"
                   secondary="State exactly what the company must correct. The company can edit and resubmit the registration."
                 />
               </ListItem>

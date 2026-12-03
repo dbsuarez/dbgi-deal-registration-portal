@@ -180,14 +180,14 @@ test("capture the guide screenshots", async ({ browser }) => {
   await clip(dbgi, section(dbgi, "DBGI review"), "options-card");
 
   // Part 5: fix a returned deal
-  await dbgi.getByRole("radio", { name: /Request changes/ }).check();
+  await dbgi.getByRole("radio", { name: /Return for changes/ }).check();
   await dbgi
     .getByLabel(/Instructions for company/)
     .fill(
       "Please add the name of the person who sent you the request for quotation.",
     );
   await clip(dbgi, section(dbgi, "DBGI review"), "changes-card");
-  await dbgi.getByRole("button", { name: "Request changes" }).click();
+  await dbgi.getByRole("button", { name: "Return for changes" }).click();
   await settle(dbgi);
   await partner.goto(dealUrl);
   await settle(partner);

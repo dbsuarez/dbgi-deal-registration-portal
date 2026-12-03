@@ -135,10 +135,16 @@ function ApprovalCard({
     (rankWarnings.length === 0 || rankConfirmed);
 
   return (
-    <Paper sx={{ p: 2 }}>
+    <Paper sx={{ p: 2, ...(row.not_needed_reason ? { opacity: 0.85 } : {}) }}>
       <Typography variant="h2">
         {row.company_name}: {row.category}
       </Typography>
+      {row.not_needed_reason && (
+        <Alert severity="info" sx={{ my: 1 }}>
+          {row.not_needed_reason} You can leave it, or decline it to close it
+          out. Nothing was deleted.
+        </Alert>
+      )}
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {row.project_title} | Bid date {row.bid_date} |{" "}
         <Link href={`/registrations/${row.registration_id}/`}>
@@ -333,21 +339,27 @@ export default function OwnerApprovalsPage() {
         <Alert severity="info">Nothing is waiting for approval.</Alert>
       )}
       <Stack spacing={2}>
-        {(rows ?? []).map((row) => (
-          <ApprovalCard
-            key={row.approval_id}
-            row={row}
-            canDecide={Boolean(session.is_owner)}
-            csrfToken={session.csrf_token}
-            onDone={(message) => {
-              setDone((current) => [...current, message]);
-              setRows((current) =>
-                (current ?? []).filter(
-                  (other) => other.approval_id !== row.approval_id,
-                ),
-              );
-            }}
-          />
+        {(rows ?? []).map((row, index, all) => (
+          <Stack spacing={2} key={row.approval_id}>
+            {row.not_needed_reason && !all[index - 1]?.not_needed_reason && (
+              <Typography variant="h2" sx={{ pt: 2 }}>
+                No decision needed
+              </Typography>
+            )}
+            <ApprovalCard
+              row={row}
+              canDecide={Boolean(session.is_owner)}
+              csrfToken={session.csrf_token}
+              onDone={(message) => {
+                setDone((current) => [...current, message]);
+                setRows((current) =>
+                  (current ?? []).filter(
+                    (other) => other.approval_id !== row.approval_id,
+                  ),
+                );
+              }}
+            />
+          </Stack>
         ))}
       </Stack>
     </Container>

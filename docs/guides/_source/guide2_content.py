@@ -265,7 +265,7 @@ PAGES = [
             ["Choice", "Use it when"],
             ["Link to an existing opportunity", "The project is already in the portal"],
             ["Create a new whole opportunity", "This is the first deal for this project"],
-            ["Request changes", "The partner must fix or add something"],
+            ["Return for changes", "The partner must fix or add something"],
             ["Reject registration", "The deal cannot go on. Explain why."],
         ],
         "widths": [2, 3],
@@ -278,9 +278,9 @@ PAGES = [
         "title": "DBGI asks for changes",
         "role": "dbgi",
         "steps": [
-            "Choose **Request changes**.",
+            "Choose **Return for changes**.",
             "Say exactly what to fix in **Instructions for company**.",
-            "Click **Request changes**.",
+            "Click **Return for changes**.",
         ],
         "pics": [("changes-card", "Writing the instructions")],
     },
@@ -291,7 +291,7 @@ PAGES = [
         "steps": [
             "You get a message. The status is now **Returned for changes**.",
             "Open the deal.",
-            "Read DBGI's instructions under **Activity**.",
+            "Read DBGI's instructions in the yellow box at the top. They are also kept under **Activity**.",
         ],
         "pics": [
             ("returned-top", "The deal is returned"),

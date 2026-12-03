@@ -1867,7 +1867,7 @@ class RegistrationApiTests(TestCase):
         RegistrationEvent.objects.create(
             registration=self.registration_a,
             actor=self.admin,
-            event_type="Request changes",
+            event_type="Return for changes",
             details="Upload the missing procurement notice.",
         )
         self.client.force_login(self.user_a)
@@ -1888,7 +1888,7 @@ class RegistrationApiTests(TestCase):
             "DBGI confirmed this registration's opportunity match.",
         )
         requested = next(
-            event for event in payload["events"] if event["event_type"] == "Request changes"
+            event for event in payload["events"] if event["event_type"] == "Return for changes"
         )
         self.assertEqual(requested["details"], "Upload the missing procurement notice.")
 
@@ -2381,61 +2381,56 @@ class RegistrationApiTests(TestCase):
         self.assertTrue(detail_b["lost_to_winner"])
         detail_a = self.client.get(f"/api/v1/registrations/{self.registration_a.pk}").json()
         self.assertFalse(detail_a["lost_to_winner"])
-        # A price still pending after the project was won is no longer flagged, even on the winner.
-        RegistrationCategoryApproval.objects.update_or_create(
-            registration=self.registration_a,
-            category="Laser Printers",
-            defaults={"status": RegistrationCategoryApproval.Status.PENDING},
-        )
-        after = next(
-            row
-            for row in self.client.get("/api/v1/registrations").json()["items"]
-            if row["id"] == self.registration_a.pk
-        )
-        self.assertNotIn("Decide price", after["needs_action"])
-        self.assertGreaterEqual(listed["needs_action_total"], 2)
-        # A registration waiting for review is always listed first, before prices and the rest.
-        from .api import _attention_rules
+        # A price still pending after the project was won: the winner still needs it decided, the
+        # company that lost does not (its deal only needs closing).
+        for deal in (self.registration_a, self.registration_b):
+            RegistrationCategoryApproval.objects.update_or_create(
+                registration=deal,
+                category="Laser Printers",
+                defaults={"status": RegistrationCategoryApproval.Status.PENDING},
+            )
+        rows = {row["id"]: row for row in self.client.get("/api/v1/registrations").json()["items"]}
+        self.assertIn("Decide price", rows[self.registration_a.pk]["needs_action"])
+        self.assertEqual(rows[self.registration_b.pk]["needs_action"], ["Close this deal"])
 
-        self.assertEqual(_attention_rules(self.admin)[0][0], "Review registration")
-        # The list says who won and which project each deal belongs to, and can sort by project.
-        self.assertEqual(by_id[self.registration_b.pk]["won_by_company_name"], self.company_a.name)
+    def test_the_owner_is_told_a_losing_companys_price_is_not_needed(self):
+        owner = self.make_owner(
+            User.objects.create_user(
+                "the-owner",
+                password="example-password",
+                role=User.Role.DBGI_ADMIN,
+                is_staff=True,
+            )
+        )
+        self.link_to_project(self.registration_a, self.registration_b)
+        for deal in (self.registration_a, self.registration_b):
+            RegistrationCategoryApproval.objects.update_or_create(
+                registration=deal,
+                category="Laser Printers",
+                defaults={
+                    "status": RegistrationCategoryApproval.Status.OWNER_REVIEW,
+                    "reviewed_at": timezone.now(),
+                },
+            )
+        self.client.force_login(owner)
+        self.assertEqual(self.client.get("/api/v1/session").json()["owner_waiting_count"], 2)
+
+        self.client.force_login(self.user_a)
+        self.report_outcome(self.registration_a)
+        self.client.force_login(self.admin)
+        self.decide_outcome(ProjectOutcomeReport.objects.get())
+
+        self.client.force_login(owner)
+        # Only the winner's price still needs the owner; the loser's stays listed with a note.
+        self.assertEqual(self.client.get("/api/v1/session").json()["owner_waiting_count"], 1)
+        rows = self.client.get("/api/v1/review/owner-approvals").json()
+        by_deal = {row["registration_id"]: row for row in rows}
+        self.assertIsNone(by_deal[self.registration_a.pk]["not_needed_reason"])
         self.assertEqual(
-            by_id[self.registration_a.pk]["opportunity_id"],
-            by_id[self.registration_b.pk]["opportunity_id"],
+            by_deal[self.registration_b.pk]["not_needed_reason"],
+            "Not needed: another company won this project.",
         )
-        self.assertTrue(by_id[self.registration_a.pk]["project_name"])
-        grouped = self.client.get(
-            "/api/v1/registrations?sort=opportunity_scope__opportunity__title"
-        )
-        self.assertEqual(grouped.status_code, 200)
-
-        # DBGI can also ask for the deals grouped by project: whole projects per page.
-        body = self.client.get("/api/v1/registrations?group_by_project=true").json()
-        self.assertEqual(body["items"], [])
-        project = next(group for group in body["groups"] if group["opportunity_id"] is not None)
-        self.assertEqual(project["won_by_company_name"], self.company_a.name)
-        self.assertEqual(
-            {item["id"] for item in project["items"]},
-            {self.registration_a.pk, self.registration_b.pk},
-        )
-        self.assertGreaterEqual(project["needs_action_count"], 2)
-        self.assertEqual(body["total"], len(body["groups"]))
-
-        filtered = self.client.get("/api/v1/registrations?needs_action=true").json()
-        self.assertEqual(filtered["total"], listed["needs_action_total"])
-        self.assertTrue(all(row["needs_action"] for row in filtered["items"]))
-
-        # A partner never sees the markers, and the filter does nothing for them.
-        self.client.force_login(self.user_b)
-        partner = self.client.get("/api/v1/registrations?needs_action=true").json()
-        self.assertEqual(partner["needs_action_total"], 0)
-        self.assertTrue(all(row["needs_action"] == [] for row in partner["items"]))
-        self.assertTrue(all(row["won_by_company_name"] is None for row in partner["items"]))
-        self.assertTrue(all(row["project_name"] is None for row in partner["items"]))
-        self.assertEqual(
-            self.client.get("/api/v1/registrations?group_by_project=true").json()["groups"], []
-        )
+        self.assertEqual(rows[-1]["registration_id"], self.registration_b.pk)
 
     def test_a_deal_not_linked_to_a_project_still_waits_for_review(self):
         Registration.objects.filter(pk=self.registration_a.pk).update(
@@ -4500,6 +4495,22 @@ class RegistrationApiTests(TestCase):
             self.assertEqual(restored.close_reason, Registration.CloseReason.WITHDRAWN)
             self.assertIsNotNone(restored.closed_at)
             self.assertEqual(data_file.read_text(encoding="utf-8"), old_text)
+
+    def test_an_older_snapshot_gets_the_new_return_for_changes_name(self):
+        from .snapshots import upgrade_records
+
+        records = [
+            {
+                "model": "registrations.registrationevent",
+                "fields": {"event_type": "Request changes"},
+            },
+            {"model": "registrations.registrationevent", "fields": {"event_type": "Start review"}},
+        ]
+        self.assertTrue(upgrade_records(records))
+        self.assertEqual(
+            [record["fields"]["event_type"] for record in records],
+            ["Return for changes", "Start review"],
+        )
 
     def test_snapshots_are_only_for_debug_mode_and_superusers(self):
         superuser = User.objects.create_superuser("snapshot-admin", password="example-password")

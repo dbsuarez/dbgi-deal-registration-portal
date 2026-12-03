@@ -5,14 +5,14 @@ export function companyNextStep(status: string) {
     under_review:
       "DBGI is reviewing the registration. No company action is needed now.",
     changes_requested:
-      "Read the requested changes below, edit the registration, and submit it again.",
+      "Read what DBGI asked for, edit the registration, and submit it again.",
     resubmitted: "DBGI will review the corrected registration.",
     eligible_matched:
       "DBGI confirmed the opportunity match. Pricing review continues separately.",
     review_required:
       "DBGI must review the updated registration before the confirmed outcome continues.",
     rejected:
-      "Review DBGI's explanation below. This registration will not proceed.",
+      "This registration will not proceed. DBGI's explanation is below.",
     closed:
       "This deal is cancelled. Nothing more can be done with it. If the project comes back, DBGI can reopen it.",
   };

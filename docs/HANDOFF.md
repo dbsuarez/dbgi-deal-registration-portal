@@ -37,7 +37,7 @@ Last updated: 2026-12-03
   end-user, deal count, bid total, project status, "Won by" and "N need action", a fold arrow, and unlinked deals in a
   last block. The server pages by project (`group_by_project=true` on `/registrations`, `_grouped_registration_page`),
   never splitting a project. Needs action icons plus a legend (`components/needsActionReasons.ts`; rules in
-  `_attention_rules` in `registrations/api.py`: Review registration first; a deal whose project another company won only ever shows "Close this deal", a pending price is not flagged on any deal once the project is won (the Decide price button stays); the winner's deal keeps renewal and repeat order; the deal page shows one "Cancel deal" prompt via `lost_to_winner`), a "Needs action (N)" filter, and
+  `_attention_rules` in `registrations/api.py`: Review registration first; a deal whose project another company won only ever shows "Close this deal", the winning company's deals keep price, renewal and repeat order; the owner's queue (`owner_price_queue` in `registrations/owner.py`) lists a losing company's waiting price under "No decision needed" with a note and leaves it out of the count; the deal page shows one "Cancel deal" prompt via `lost_to_winner`), a "Needs action (N)" filter, and
   the shared `BlockViewToolbar` (Expand all, Collapse all, Density with icons, Text size, Export CSV; saved per person).
   Companies keep the data-grid table (`PartnerDealsPage` in `RegistrationListPage.tsx`).
 - Rankings (2026-12-03): each project is its own block (`components/RankingBlock.tsx`, fixed layout): leader or "Your
@@ -45,6 +45,14 @@ Last updated: 2026-12-03
 - Deal numbers (DBGI-000027 and so on) are the database ids. Restoring a snapshot now restarts the counters
   (`TRUNCATE ... RESTART IDENTITY` in `restore_snapshot`), so restoring "Before practice" (no deals) makes the next
   deal DBGI-000001. Before this fix the counter kept its old value. Also restart counters when cleaning data at go-live.
+- Wording (2026-12-03): the DBGI review action is "Return for changes" everywhere (matches the status "Returned for
+  changes"), including the Activity entry (migration 0049 renames existing entries and `upgrade_records` handles old
+  snapshots). Rebuilt with the new wording: both practice sheets, the 2026-11 guide (Word and deck, built by
+  `build_guide2.py`) and the presenter notes Word files. Their screenshots of the decision form still show the old radio
+  label until recaptured. The older October guide folder (`Portal User Guide`) and the presenter "(before rebuild)"
+  backup keep the old wording on purpose.
+- Returned or rejected deals (2026-12-03): the company's "What happens next?" box now shows DBGI's own words (the
+  latest Request changes or Reject entry) with an Edit registration button, so nobody has to hunt for them under Activity.
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`).
@@ -57,7 +65,7 @@ Last updated: 2026-12-03
   six pairs) before each practice session.
 - Practice sheets refreshed 2026-12-03: new within-limit discount step (9500), unlisted-product cases 5 and 6 now meet
   the 1,000,000 minimum, and the email note is corrected. Reprint both sheets.
-- Tests: backend 190 (4 skipped), Playwright 39, Vitest 17. Ruff, tsc, lint clean.
+- Tests: backend 192 (4 skipped), Playwright 39, Vitest 17. Ruff, tsc, lint clean.
 
 ## Next
 
