@@ -908,21 +908,25 @@ test("DBGI administrator can view opportunity rankings", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("IT Avenue", { exact: true })).toBeVisible();
   await expect(page.getByText("Lexmark", { exact: true })).toBeVisible();
-  // The project is a heading row above its ranked companies, and the table has the usual settings.
+  // Each project is its own block with its own small table and a summary of who leads.
   await expect(
-    page.getByText("Quezon City Public Schools Printer Procurement 2027"),
+    page.getByRole("heading", {
+      name: "Quezon City Public Schools Printer Procurement 2027",
+    }),
   ).toBeVisible();
-  await expect(page.getByText("2 companies")).toBeVisible();
-  // The column names repeat under the project heading.
-  const columnsRow = page.locator(".project-columns-row");
-  await expect(columnsRow).toContainText("Rank");
-  await expect(columnsRow).toContainText("Company");
-  await expect(page.locator(".project-heading-cell")).toHaveCSS(
-    "justify-content",
-    "flex-start",
-  );
+  await expect(page.getByText(/2 companies/)).toBeVisible();
+  await expect(page.getByText("Leader: IT Avenue")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Rank" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Text size" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Density" })).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: /^Collapse Quezon City Public Schools Printer Procurement 2027/,
+    })
+    .click();
+  await expect(page.getByText("IT Avenue", { exact: true })).toBeHidden();
+  await page.getByRole("button", { name: "Expand all" }).click();
+  await expect(page.getByText("Lexmark", { exact: true })).toBeVisible();
   const explainButton = page.getByLabel("Explain opportunity rankings");
   await explainButton.focus();
   await page.keyboard.press("Enter");

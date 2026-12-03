@@ -1,5 +1,6 @@
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
@@ -15,17 +16,17 @@ import {
   DialogTitle,
   IconButton,
   InputAdornment,
-  Link,
   List,
   ListItem,
   ListItemText,
+  Menu,
+  MenuItem,
   Stack,
   TablePagination,
   TextField,
   Typography,
 } from "@mui/material";
-import { DataGrid, type GridColDef } from "@mui/x-data-grid";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   decideRankingTie,
@@ -33,9 +34,9 @@ import {
   type OpportunityRanking,
   type RankingEntry,
 } from "../api";
-import GridSettingsToolbar, {
-  ExportUpIcon,
-} from "../components/GridSettingsToolbar";
+import { TextSizeSelector } from "../components/GridSettingsToolbar";
+import RankingBlock from "../components/RankingBlock";
+import { formatRankingTime, rankLabel } from "../rankingFormat";
 import { TextSizeContext, useGridSettings } from "../gridSettings";
 import { useSession } from "../session";
 import { example } from "./exampleText";
@@ -48,44 +49,6 @@ type RankingRow = RankingEntry & {
   scope_name: string;
   participant_count: number;
 };
-
-// A heading row in the table: it names one project (opportunity and scope) above its ranked deals.
-type GroupRow = {
-  id: string;
-  isGroup: true;
-  scope_id: number;
-  opportunity_title: string;
-  scope_name: string;
-  participant_count: number;
-};
-// The line of column names repeated under each project heading.
-type SubHeaderRow = {
-  id: string;
-  isSubHeader: true;
-  isGroup?: false;
-  scope_id: number;
-};
-type EntryRow = RankingRow & { isGroup?: false; isSubHeader?: false };
-type GridRow = EntryRow | (GroupRow & { isSubHeader?: false }) | SubHeaderRow;
-
-function isEntry(row: GridRow): row is EntryRow {
-  return !row.isGroup && !row.isSubHeader;
-}
-
-function formatDateTime(value: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(new Date(value));
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}`;
-}
 
 function flattenRankings(rankings: OpportunityRanking[]): RankingRow[] {
   return rankings.flatMap((ranking) =>
@@ -104,6 +67,9 @@ export default function OpportunityRankingsPage() {
   const session = useSession();
   const settings = useGridSettings(`dbgi-rankings-grid:${session.username}`);
   const [rows, setRows] = useState<RankingRow[]>([]);
+  const [rankings, setRankings] = useState<OpportunityRanking[]>([]);
+  // Every project starts open; the person can fold away the ones they are not working on.
+  const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -144,6 +110,7 @@ export default function OpportunityRankingsPage() {
     )
       .then((result) => {
         setRows(flattenRankings(result.items));
+        setRankings(result.items);
         setTotal(result.total);
         setTiesOrdered(Boolean(result.dbgi_orders_ties));
       })
@@ -215,163 +182,54 @@ export default function OpportunityRankingsPage() {
     }
   };
 
-  // The ranked deals, each project's deals under a heading row that names the project.
-  const gridRows = useMemo<GridRow[]>(() => {
-    const result: GridRow[] = [];
-    let current: number | null = null;
-    for (const row of rows) {
-      if (row.scope_id !== current) {
-        current = row.scope_id;
-        result.push({
-          id: `group-${row.scope_id}`,
-          isGroup: true,
-          scope_id: row.scope_id,
-          opportunity_title: row.opportunity_title,
-          scope_name: row.scope_name,
-          participant_count: row.participant_count,
-        });
-        result.push({
-          id: `columns-${row.scope_id}`,
-          isSubHeader: true,
-          scope_id: row.scope_id,
-        });
-      }
-      result.push(row);
-    }
-    return result;
-  }, [rows]);
+  const toggleProject = (scopeId: number) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(scopeId)) next.delete(scopeId);
+      else next.add(scopeId);
+      return next;
+    });
 
-  const columns = useMemo<GridColDef<GridRow>[]>(() => {
-    const list: GridColDef<GridRow>[] = [
-      {
-        field: "rank",
-        headerName: "Rank",
-        width: 150,
-        align: "right",
-        headerAlign: "right",
-        sortable: false,
-        // Rank numbers sit on the right, but a project heading reads from the left.
-        cellClassName: ({ row }) => (row.isGroup ? "project-heading-cell" : ""),
-        renderCell: ({ row }) =>
-          row.isGroup ? (
-            <Stack
-              direction="row"
-              spacing={2}
-              alignItems="center"
-              sx={{ width: "100%", fontWeight: 700 }}
-            >
-              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                <Typography
-                  component="span"
-                  fontWeight={700}
-                  sx={{ overflowWrap: "anywhere" }}
-                >
-                  {row.opportunity_title}
-                </Typography>
-                <Typography component="span" color="text.secondary">
-                  {" "}
-                  | {row.scope_name} | {row.participant_count}{" "}
-                  {row.participant_count === 1 ? "company" : "companies"}
-                </Typography>
-              </Box>
-              {session.is_dbgi_admin && (
-                <Button
-                  size="small"
-                  onClick={() =>
-                    setMergeSource({
-                      scope_id: row.scope_id,
-                      label: `${row.opportunity_title} | ${row.scope_name}`,
-                    })
-                  }
-                >
-                  Merge
-                </Button>
-              )}
-            </Stack>
-          ) : !isEntry(row) ? null : row.is_tied ? (
-            `Tied ${row.rank}`
-          ) : row.tie_decided ? (
-            `${row.rank} (tie decided)`
-          ) : (
-            row.rank
-          ),
-      },
-      ...(session.is_dbgi_admin
-        ? [
-            {
-              field: "company_name",
-              headerName: "Company",
-              minWidth: 180,
-              flex: 1,
-              sortable: false,
-            } as GridColDef<GridRow>,
-          ]
-        : []),
-      {
-        field: "reference",
-        headerName: "Registration",
-        minWidth: 150,
-        sortable: false,
-        renderCell: ({ row }) =>
-          !isEntry(row) ? null : (
-            <Link href={`/registrations/${row.registration_id}/`}>
-              {row.reference}
-            </Link>
-          ),
-      },
-      {
-        field: "original_submitted_at",
-        headerName: "Eligible since",
-        minWidth: 180,
-        sortable: false,
-        valueFormatter: (value: string | undefined) =>
-          value ? formatDateTime(value) : "",
-      },
-      ...(session.is_dbgi_admin && tiesOrdered
-        ? [
-            {
-              field: "tie_action",
-              headerName: "Tie",
-              minWidth: 130,
-              sortable: false,
-              renderCell: ({ row }: { row: GridRow }) =>
-                isEntry(row) && (row.is_tied || row.tie_decided) ? (
-                  <Button size="small" onClick={() => openTie(row)}>
-                    {row.is_tied ? "Decide tie" : "Change"}
-                  </Button>
-                ) : null,
-            } as GridColDef<GridRow>,
-          ]
-        : []),
+  const [densityAnchor, setDensityAnchor] = useState<null | HTMLElement>(null);
+
+  // The rankings on this page as a spreadsheet-ready file.
+  const exportCsv = () => {
+    const quote = (value: string | number) =>
+      `"${String(value).replace(/"/g, '""')}"`;
+    const header = [
+      "Opportunity",
+      "Scope",
+      "Rank",
+      ...(session.is_dbgi_admin ? ["Company"] : []),
+      "Registration",
+      "Eligible since",
     ];
-    // The project heading runs across the whole table.
-    list[0].colSpan = (_value, row) => (row.isGroup ? list.length : 1);
-    // Under each heading the column names repeat, so every project reads like a small table of its own.
-    return list.map((column) => ({
-      ...column,
-      renderCell: (params) =>
-        params.row.isSubHeader ? (
-          <Typography
-            component="span"
-            variant="body2"
-            fontWeight={700}
-            color="text.secondary"
-          >
-            {column.headerName}
-          </Typography>
-        ) : column.renderCell ? (
-          column.renderCell(params)
-        ) : (
-          (params.formattedValue ?? params.value)
-        ),
-    }));
-  }, [session.is_dbgi_admin, tiesOrdered, openTie]);
-
-  const arrangeColumns = settings.arrange;
-  const arrangedColumns = useMemo(
-    () => arrangeColumns(columns),
-    [arrangeColumns, columns],
-  );
+    const lines = rankings.flatMap((ranking) =>
+      ranking.entries.map((entry) =>
+        [
+          ranking.opportunity_title,
+          ranking.scope_name,
+          rankLabel(entry),
+          ...(session.is_dbgi_admin ? [entry.company_name] : []),
+          entry.reference,
+          formatRankingTime(entry.original_submitted_at),
+        ]
+          .map(quote)
+          .join(","),
+      ),
+    );
+    const lineBreak = String.fromCharCode(13, 10);
+    const text = [header.map(quote).join(","), ...lines].join(lineBreak);
+    // The leading mark lets Excel read the file as UTF-8.
+    const blob = new Blob([String.fromCharCode(0xfeff) + text], {
+      type: "text/csv;charset=utf-8",
+    });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "opportunity-rankings.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
@@ -430,71 +288,120 @@ export default function OpportunityRankingsPage() {
 
       {error && <Alert severity="error">{error}</Alert>}
       <TextSizeContext.Provider value={settings.textSizeContext}>
-        <Box sx={{ width: "100%" }}>
-          <DataGrid
-            rows={gridRows}
-            columns={arrangedColumns}
-            {...settings.gridProps}
-            columnHeaderHeight={0}
-            onColumnOrderChange={({ oldIndex, targetIndex }) =>
-              settings.moveColumn(arrangedColumns, oldIndex, targetIndex)
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          flexWrap="wrap"
+          alignItems="center"
+          sx={{ mb: 2 }}
+        >
+          <Button
+            size="small"
+            onClick={() => setCollapsed(new Set())}
+            disabled={collapsed.size === 0}
+          >
+            Expand all
+          </Button>
+          <Button
+            size="small"
+            onClick={() =>
+              setCollapsed(new Set(rankings.map((ranking) => ranking.scope_id)))
             }
-            showToolbar
-            slots={{ toolbar: GridSettingsToolbar, exportIcon: ExportUpIcon }}
-            loading={loading}
-            hideFooter
-            disableColumnMenu
-            getRowClassName={({ row }) =>
-              row.isGroup
-                ? "project-heading-row"
-                : row.isSubHeader
-                  ? "project-columns-row"
-                  : ""
+            disabled={
+              rankings.length === 0 || collapsed.size === rankings.length
             }
-            disableRowSelectionOnClick
-            autoHeight
-            localeText={{ noRowsLabel: "No confirmed rankings are available." }}
-            sx={{
-              minHeight: 320,
-              fontSize: settings.spec.font,
-              "& .MuiChip-root": { fontSize: "inherit" },
-              "& .project-heading-row": {
-                bgcolor: "action.hover",
-                borderTop: 2,
-                borderColor: "primary.main",
-              },
-              "& .project-heading-row:hover": { bgcolor: "action.hover" },
-              "& .project-columns-row": {
-                borderBottom: 1,
-                borderColor: "divider",
-                minHeight: "36px !important",
-                maxHeight: "36px !important",
-              },
-              "& .project-columns-row:hover": { bgcolor: "transparent" },
-              "& .project-heading-cell": {
-                justifyContent: "flex-start",
-                textAlign: "left",
-              },
-            }}
-          />
-          <TablePagination
-            component="div"
-            count={total}
-            page={paginationModel.page}
-            rowsPerPage={paginationModel.pageSize}
-            rowsPerPageOptions={[10, 25, 50, 100]}
-            labelRowsPerPage="Opportunities per page"
-            onPageChange={(_, page) =>
-              setPaginationModel((current) => ({ ...current, page }))
-            }
-            onRowsPerPageChange={(event) =>
-              setPaginationModel({
-                page: 0,
-                pageSize: Number(event.target.value),
+          >
+            Collapse all
+          </Button>
+          <Button
+            size="small"
+            aria-haspopup="menu"
+            onClick={(event) => setDensityAnchor(event.currentTarget)}
+          >
+            Density
+          </Button>
+          <Menu
+            anchorEl={densityAnchor}
+            open={Boolean(densityAnchor)}
+            onClose={() => setDensityAnchor(null)}
+            MenuListProps={{ "aria-label": "Density of the tables" }}
+          >
+            {(
+              [
+                ["compact", "Compact"],
+                ["standard", "Standard"],
+                ["comfortable", "Comfortable"],
+              ] as const
+            ).map(([value, label]) => (
+              <MenuItem
+                key={value}
+                selected={settings.gridProps.density === value}
+                onClick={() => {
+                  settings.gridProps.onDensityChange(value);
+                  setDensityAnchor(null);
+                }}
+              >
+                {label}
+              </MenuItem>
+            ))}
+          </Menu>
+          <TextSizeSelector />
+          <Button
+            size="small"
+            startIcon={<FileDownloadOutlinedIcon />}
+            disabled={rankings.length === 0}
+            onClick={exportCsv}
+          >
+            Export
+          </Button>
+        </Stack>
+        {rankings.length === 0 && !loading && !error && (
+          <Alert severity="info">No confirmed rankings are available.</Alert>
+        )}
+        {rankings.map((ranking) => (
+          <RankingBlock
+            key={ranking.scope_id}
+            ranking={ranking}
+            isAdmin={Boolean(session.is_dbgi_admin)}
+            tiesOrdered={tiesOrdered}
+            expanded={!collapsed.has(ranking.scope_id)}
+            fontSize={settings.spec.font}
+            density={settings.gridProps.density}
+            onToggle={() => toggleProject(ranking.scope_id)}
+            onMerge={() =>
+              setMergeSource({
+                scope_id: ranking.scope_id,
+                label: `${ranking.opportunity_title} | ${ranking.scope_name}`,
               })
             }
+            onDecideTie={(entry) => {
+              const row = rows.find(
+                (other) =>
+                  other.scope_id === ranking.scope_id &&
+                  other.registration_id === entry.registration_id,
+              );
+              if (row) openTie(row);
+            }}
           />
-        </Box>
+        ))}
+        <TablePagination
+          component="div"
+          count={total}
+          page={paginationModel.page}
+          rowsPerPage={paginationModel.pageSize}
+          rowsPerPageOptions={[10, 25, 50, 100]}
+          labelRowsPerPage="Opportunities per page"
+          onPageChange={(_, page) =>
+            setPaginationModel((current) => ({ ...current, page }))
+          }
+          onRowsPerPageChange={(event) =>
+            setPaginationModel({
+              page: 0,
+              pageSize: Number(event.target.value),
+            })
+          }
+        />
       </TextSizeContext.Provider>
 
       <Dialog
