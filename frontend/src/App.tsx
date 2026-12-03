@@ -3,13 +3,15 @@ import {
   AppBar,
   Box,
   Button,
+  IconButton,
   Menu,
   MenuItem,
   Stack,
   Toolbar,
+  Tooltip,
   Typography,
 } from "@mui/material";
-import NotificationsOutlinedIcon from "@mui/icons-material/NotificationsOutlined";
+import LogoutIcon from "@mui/icons-material/Logout";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -17,6 +19,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { getSession, logoutSession, type Session } from "./api";
 import { SessionContext } from "./session";
 import { PageSkeleton } from "./components/LoadingSkeletons";
+import NotificationBell from "./components/NotificationBell";
 
 const RegistrationListPage = lazy(() => import("./pages/RegistrationListPage"));
 const RegistrationDetailPage = lazy(
@@ -77,9 +80,7 @@ function App() {
   }
 
   if (!session) {
-    return (
-      <PageSkeleton label="Loading portal" />
-    );
+    return <PageSkeleton label="Loading portal" />;
   }
 
   const handleLogout = async () => {
@@ -138,23 +139,19 @@ function App() {
                       : ""}
                   </Button>
                 )}
-                <Button
-                  color="inherit"
-                  href="/notifications/"
-                  startIcon={<NotificationsOutlinedIcon />}
-                >
-                  Notifications
-                </Button>
-                <Button
-                  color="inherit"
-                  startIcon={<HelpOutlineIcon />}
-                  aria-controls={helpMenuAnchor ? "help-menu" : undefined}
-                  aria-expanded={helpMenuAnchor ? "true" : undefined}
-                  aria-haspopup="menu"
-                  onClick={(event) => setHelpMenuAnchor(event.currentTarget)}
-                >
-                  Help
-                </Button>
+                <NotificationBell />
+                <Tooltip title="Help">
+                  <IconButton
+                    color="inherit"
+                    aria-label="Help"
+                    aria-controls={helpMenuAnchor ? "help-menu" : undefined}
+                    aria-expanded={helpMenuAnchor ? "true" : undefined}
+                    aria-haspopup="menu"
+                    onClick={(event) => setHelpMenuAnchor(event.currentTarget)}
+                  >
+                    <HelpOutlineIcon />
+                  </IconButton>
+                </Tooltip>
                 <Menu
                   id="help-menu"
                   anchorEl={helpMenuAnchor}
@@ -184,20 +181,24 @@ function App() {
                     Administration
                   </Button>
                 )}
-                <Button
-                  color="inherit"
-                  disabled={isLoggingOut}
-                  onClick={handleLogout}
-                >
-                  {isLoggingOut ? "Logging out..." : "Log out"}
-                </Button>
+                <Tooltip title={isLoggingOut ? "Logging out..." : "Log out"}>
+                  {/* The span lets the tooltip work while the button is disabled. */}
+                  <span>
+                    <IconButton
+                      color="inherit"
+                      aria-label={isLoggingOut ? "Logging out..." : "Log out"}
+                      disabled={isLoggingOut}
+                      onClick={handleLogout}
+                    >
+                      <LogoutIcon />
+                    </IconButton>
+                  </span>
+                </Tooltip>
               </Toolbar>
             </AppBar>
           )}
           <Box component="main" sx={{ flexGrow: 1 }}>
-            <Suspense
-              fallback={<PageSkeleton label="Loading page" />}
-            >
+            <Suspense fallback={<PageSkeleton label="Loading page" />}>
               <Routes>
                 {/* The owner's home is his Overview; the full deal list is always at /deals/. */}
                 <Route

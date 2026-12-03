@@ -17,6 +17,21 @@ const session = {
   csrf_token: "test-token",
 };
 
+// The notification bell asks for the unread count once the portal opens, so mocks that answer requests in
+// order need this response right after the session.
+function unreadResponse(unread: number) {
+  return new Response(
+    JSON.stringify({
+      items: [],
+      total: unread,
+      unread_count: unread,
+      page: 1,
+      page_size: 1,
+    }),
+    { status: 200 },
+  );
+}
+
 beforeEach(() => {
   window.history.pushState({}, "", "/");
 });
@@ -35,6 +50,7 @@ describe("App", () => {
         .mockResolvedValueOnce(
           new Response(JSON.stringify(session), { status: 200 }),
         )
+        .mockResolvedValueOnce(unreadResponse(0))
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
@@ -159,6 +175,26 @@ describe("App", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the unread notification count on the bell", async () => {
+    window.history.pushState({}, "", "/missing-page/");
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(session), { status: 200 }),
+        )
+        .mockResolvedValueOnce(unreadResponse(3)),
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("link", { name: "Notifications, 3 unread" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+  });
+
   it("renders the current user's notification inbox", async () => {
     window.history.pushState({}, "", "/notifications/");
     vi.stubGlobal(
@@ -168,6 +204,7 @@ describe("App", () => {
         .mockResolvedValueOnce(
           new Response(JSON.stringify(session), { status: 200 }),
         )
+        .mockResolvedValueOnce(unreadResponse(1))
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
