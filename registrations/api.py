@@ -502,6 +502,8 @@ class RegistrationDetail(RegistrationListItem):
     closed_at: datetime | None
     certificates_due_report_id: int | None
     other_open_deals: list[OtherOpenDeal]
+    # DBGI only: another company won this deal's project, so it only needs closing.
+    lost_to_winner: bool = False
     can_report_outcome: bool
     can_reprice: bool
     outcome_reports: list[OutcomeReportOutput]
@@ -1226,6 +1228,20 @@ def _certificates_due_report_id(registration, user):
     return report.pk if report else None
 
 
+def _lost_to_winner(registration, user):
+    """DBGI only: this open deal's project was won by another company."""
+    if not user.is_dbgi_admin or not registration.opportunity_scope_id:
+        return False
+    if registration.status in {Registration.Status.CLOSED, Registration.Status.REJECTED}:
+        return False
+    opportunity = registration.opportunity_scope.opportunity
+    return (
+        opportunity.project_status == Opportunity.ProjectStatus.WON
+        and opportunity.won_by_company_id is not None
+        and opportunity.won_by_company_id != registration.company_id
+    )
+
+
 def _other_open_deals(registration, user):
     """DBGI only, on a Won project: other companies' open deals, so DBGI can close them."""
     if not user.is_dbgi_admin or not registration.opportunity_scope_id:
@@ -1280,6 +1296,7 @@ def _serialize_registration_detail(registration, user):
             "closed_at": registration.closed_at,
             "certificates_due_report_id": _certificates_due_report_id(registration, user),
             "other_open_deals": _other_open_deals(registration, user),
+            "lost_to_winner": _lost_to_winner(registration, user),
             "can_reprice": user.is_dbgi_admin
             and registration.status
             not in {Registration.Status.CLOSED, Registration.Status.REJECTED}
@@ -1756,11 +1773,17 @@ def _attention_rules(user):
     """DBGI only: what can wait for an admin on a deal, as (label, filter), most urgent first.
     The list page uses the same rules to mark deals and to filter to the ones that need action."""
     closed = [Registration.Status.CLOSED, Registration.Status.REJECTED]
-    open_deal = ~Q(status__in=closed)
+    won = Opportunity.ProjectStatus.WON
+    # A deal whose project another company won: nothing about it needs deciding any more, it only
+    # needs closing. The winner's own deal keeps its price, renewal and repeat orders.
+    lost_deal = Q(
+        opportunity_scope__opportunity__project_status=won,
+        opportunity_scope__opportunity__won_by_company__isnull=False,
+    ) & ~Q(company_id=F("opportunity_scope__opportunity__won_by_company_id"))
+    open_deal = ~Q(status__in=closed) & ~lost_deal
     price_waiting = [RegistrationCategoryApproval.Status.PENDING]
     if user.is_price_owner:
         price_waiting.append(RegistrationCategoryApproval.Status.OWNER_REVIEW)
-    won = Opportunity.ProjectStatus.WON
     return [
         (
             "Review registration",
@@ -1779,12 +1802,7 @@ def _attention_rules(user):
         ),
         (
             "Close this deal",
-            Q(
-                opportunity_scope__opportunity__project_status=won,
-                opportunity_scope__opportunity__won_by_company__isnull=False,
-            )
-            & ~Q(company_id=F("opportunity_scope__opportunity__won_by_company_id"))
-            & open_deal,
+            lost_deal & ~Q(status__in=closed),
         ),
         (
             "Issue certificates",

@@ -210,52 +210,60 @@ export default function RegistrationDetailPage() {
     return () => controller.abort();
   }, [registration?.status, session.is_dbgi_admin]);
 
+  // Another company won this project: nothing else on this deal needs a decision, it only needs closing.
+  const lostToWinner = session.is_dbgi_admin && !!registration?.lost_to_winner;
   // A renewal request waits for DBGI. Only a DBGI admin can act on it, so only they are shown the marker.
-  const renewalsWaiting = session.is_dbgi_admin
-    ? (registration?.category_approvals ?? []).filter(
-        (approval) => approval.pending_renewal_id,
-      )
-    : [];
+  const renewalsWaiting =
+    session.is_dbgi_admin && !lostToWinner
+      ? (registration?.category_approvals ?? []).filter(
+          (approval) => approval.pending_renewal_id,
+        )
+      : [];
   // A price waits for a decision: DBGI admins decide a pending price; the owner decides one sent up.
-  const pricesWaiting = session.is_dbgi_admin
-    ? (registration?.category_approvals ?? []).filter(
-        (approval) =>
-          approval.can_decide &&
-          (approval.status === "pending" ||
-            (approval.status === "owner_review" && session.is_owner)),
-      )
-    : [];
+  const pricesWaiting =
+    session.is_dbgi_admin && !lostToWinner
+      ? (registration?.category_approvals ?? []).filter(
+          (approval) =>
+            approval.can_decide &&
+            (approval.status === "pending" ||
+              (approval.status === "owner_review" && session.is_owner)),
+        )
+      : [];
   const priceWaitingIds = new Set(pricesWaiting.map((approval) => approval.id));
-  const reportsWaiting = session.is_dbgi_admin
-    ? (registration?.outcome_reports ?? []).filter(
-        (report) => report.status === "pending",
-      )
-    : [];
-  const repeatOrdersWaiting = (registration?.repeat_orders ?? []).filter(
-    (order) => order.can_decide,
-  );
+  const reportsWaiting =
+    session.is_dbgi_admin && !lostToWinner
+      ? (registration?.outcome_reports ?? []).filter(
+          (report) => report.status === "pending",
+        )
+      : [];
+  const repeatOrdersWaiting = lostToWinner
+    ? []
+    : (registration?.repeat_orders ?? []).filter((order) => order.can_decide);
   const certificatesWaiting =
     session.is_dbgi_admin && !!registration?.certificates_due_report_id;
   // The first thing that waits, in the order it appears most urgent. Used to scroll to it.
   // A registration waiting for review comes first: prices and the rest depend on it being accepted.
   const reviewWaiting =
     session.is_dbgi_admin &&
+    !lostToWinner &&
     ["submitted", "resubmitted", "review_required", "under_review"].includes(
       registration?.status ?? "",
     );
-  const firstWaitingId = reviewWaiting
-    ? "registration-review"
-    : certificatesWaiting
-      ? "certificates-due"
-      : reportsWaiting[0]
-        ? `outcome-report-${reportsWaiting[0].id}`
-        : pricesWaiting[0]
-          ? `approval-row-${pricesWaiting[0].id}`
-          : renewalsWaiting[0]
-            ? `approval-row-${renewalsWaiting[0].id}`
-            : repeatOrdersWaiting[0]
-              ? `repeat-order-${repeatOrdersWaiting[0].id}`
-              : undefined;
+  const firstWaitingId = lostToWinner
+    ? "lost-deal"
+    : reviewWaiting
+      ? "registration-review"
+      : certificatesWaiting
+        ? "certificates-due"
+        : reportsWaiting[0]
+          ? `outcome-report-${reportsWaiting[0].id}`
+          : pricesWaiting[0]
+            ? `approval-row-${pricesWaiting[0].id}`
+            : renewalsWaiting[0]
+              ? `approval-row-${renewalsWaiting[0].id}`
+              : repeatOrdersWaiting[0]
+                ? `repeat-order-${repeatOrdersWaiting[0].id}`
+                : undefined;
   const scrolledFor = useRef<string | null>(null);
 
   // Bring the item that needs a decision into view once per deal, so a person arriving from a
@@ -725,6 +733,36 @@ export default function RegistrationDetailPage() {
               </Typography>
             )}
         </Paper>
+      )}
+
+      {lostToWinner && (
+        <Alert
+          id="lost-deal"
+          severity="warning"
+          icon={<AttentionDot size={12} />}
+          sx={{ mb: 3, scrollMarginTop: 96 }}
+          action={
+            registration.can_close ? (
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() =>
+                  setCloseTarget({
+                    id: registration.id,
+                    version: registration.version,
+                    reference: registration.reference,
+                  })
+                }
+              >
+                Cancel deal
+              </Button>
+            ) : undefined
+          }
+        >
+          Another company won this project, so nothing on this deal needs a
+          decision any more. Call {registration.company_name}, then cancel the
+          deal with a note from the call.
+        </Alert>
       )}
 
       {session.is_dbgi_admin && (

@@ -177,6 +177,85 @@ describe("App", () => {
     localStorage.removeItem("dbgi-registration-grid:admin-a");
   });
 
+  it("only asks to close a deal whose project another company won", async () => {
+    window.history.pushState({}, "", "/registrations/1/");
+    const detail = {
+      id: 1,
+      reference: "DBGI-000001",
+      project_title: "Municipal printer project",
+      company_name: "North Dealer",
+      end_user_name: "Sample municipality",
+      status: "submitted",
+      status_label: "Submitted",
+      needs_review: false,
+      created_at: "2026-10-19T01:00:00Z",
+      version: 1,
+      end_user_address: "",
+      bid_date: "2026-12-01",
+      delivery_date: "2026-12-15",
+      contact_person: "A",
+      contact_designation: "B",
+      contact_email: "a@example.invalid",
+      contact_number: "09170000000",
+      evidence_description: "Proof",
+      evidence_url: "",
+      evidence_sharing_confirmed: true,
+      can_edit: false,
+      can_close: true,
+      can_report_outcome: false,
+      lost_to_winner: true,
+      outcome_reports: [],
+      competitor_items: [],
+      items: [],
+      attachments: [],
+      events: [],
+      opportunity_scope_id: null,
+      opportunity_scope_label: null,
+      matching_suggestion: null,
+      category_approvals: [
+        {
+          id: 5,
+          category: "Laser Printers",
+          status: "pending",
+          status_label: "Pending",
+          valid_until: null,
+          reviewed_by: null,
+          rationale: "",
+          can_decide: true,
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const body = url.includes("/notifications")
+          ? { items: [], total: 0, unread_count: 0, page: 1, page_size: 1 }
+          : url.endsWith("/registrations/1")
+            ? detail
+            : url.includes("/api/v1/session")
+              ? { ...session, is_dbgi_admin: true }
+              : [];
+        return Promise.resolve(
+          new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(
+        /Another company won this project/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Price waiting")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Registration needs your review"),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders a useful page for an unknown route", async () => {
     window.history.pushState({}, "", "/missing-page/");
     vi.stubGlobal(

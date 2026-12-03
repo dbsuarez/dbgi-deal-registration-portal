@@ -316,6 +316,8 @@ export type RegistrationDetail = RegistrationListItem & {
   certificates_due_report_id?: number | null;
   // DBGI only, on a Won project: other companies' deals still open.
   other_open_deals?: OtherOpenDeal[];
+  // DBGI only: another company won this deal's project, so the deal only needs closing.
+  lost_to_winner?: boolean;
   can_report_outcome: boolean;
   can_reprice?: boolean;
   outcome_reports: OutcomeReport[];

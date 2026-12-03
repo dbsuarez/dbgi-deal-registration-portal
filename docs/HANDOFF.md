@@ -37,7 +37,7 @@ Last updated: 2026-12-03
   end-user, deal count, bid total, project status, "Won by" and "N need action", a fold arrow, and unlinked deals in a
   last block. The server pages by project (`group_by_project=true` on `/registrations`, `_grouped_registration_page`),
   never splitting a project. Needs action icons plus a legend (`components/needsActionReasons.ts`; rules in
-  `_attention_rules` in `registrations/api.py`, Review registration always first), a "Needs action (N)" filter, and
+  `_attention_rules` in `registrations/api.py`: Review registration first; a deal whose project another company won only ever shows "Close this deal", the winner's deal keeps price, renewal and repeat order; the deal page shows one "Cancel deal" prompt via `lost_to_winner`), a "Needs action (N)" filter, and
   the shared `BlockViewToolbar` (Expand all, Collapse all, Density with icons, Text size, Export CSV; saved per person).
   Companies keep the data-grid table (`PartnerDealsPage` in `RegistrationListPage.tsx`).
 - Rankings (2026-12-03): each project is its own block (`components/RankingBlock.tsx`, fixed layout): leader or "Your
@@ -57,7 +57,7 @@ Last updated: 2026-12-03
   six pairs) before each practice session.
 - Practice sheets refreshed 2026-12-03: new within-limit discount step (9500), unlisted-product cases 5 and 6 now meet
   the 1,000,000 minimum, and the email note is corrected. Reprint both sheets.
-- Tests: backend 189 (4 skipped), Playwright 39, Vitest 16. Ruff, tsc, lint clean.
+- Tests: backend 190 (4 skipped), Playwright 39, Vitest 17. Ruff, tsc, lint clean.
 
 ## Next
 

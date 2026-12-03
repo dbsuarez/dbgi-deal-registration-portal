@@ -2366,6 +2366,21 @@ class RegistrationApiTests(TestCase):
         self.assertIn("Issue certificates", by_id[self.registration_a.pk]["needs_action"])
         self.assertIn("Close this deal", by_id[self.registration_b.pk]["needs_action"])
         self.assertNotIn("Close this deal", by_id[self.registration_a.pk]["needs_action"])
+        # The company that lost has nothing to decide any more: its deal only needs closing, even
+        # while it still waits for review. The winner's deal keeps its own items.
+        Registration.objects.filter(pk=self.registration_b.pk).update(
+            status=Registration.Status.SUBMITTED
+        )
+        loser = next(
+            row
+            for row in self.client.get("/api/v1/registrations").json()["items"]
+            if row["id"] == self.registration_b.pk
+        )
+        self.assertEqual(loser["needs_action"], ["Close this deal"])
+        detail_b = self.client.get(f"/api/v1/registrations/{self.registration_b.pk}").json()
+        self.assertTrue(detail_b["lost_to_winner"])
+        detail_a = self.client.get(f"/api/v1/registrations/{self.registration_a.pk}").json()
+        self.assertFalse(detail_a["lost_to_winner"])
         self.assertGreaterEqual(listed["needs_action_total"], 2)
         # A registration waiting for review is always listed first, before prices and the rest.
         from .api import _attention_rules
@@ -2409,6 +2424,15 @@ class RegistrationApiTests(TestCase):
         self.assertEqual(
             self.client.get("/api/v1/registrations?group_by_project=true").json()["groups"], []
         )
+
+    def test_a_deal_not_linked_to_a_project_still_waits_for_review(self):
+        Registration.objects.filter(pk=self.registration_a.pk).update(
+            status=Registration.Status.SUBMITTED, opportunity_scope=None
+        )
+        self.client.force_login(self.admin)
+        rows = self.client.get("/api/v1/registrations").json()["items"]
+        deal = next(row for row in rows if row["id"] == self.registration_a.pk)
+        self.assertEqual(deal["needs_action"][0], "Review registration")
 
     def test_word_and_excel_files_always_download_even_for_a_preview(self):
         from django.core.files.base import ContentFile
