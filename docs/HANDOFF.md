@@ -32,6 +32,8 @@ Last updated: 2026-12-03
   superadmin, by choice); `dbgi-practice` is for testing only (hide or delete at go-live); `owner-practice` is a test owner,
   switched off and back on 2026-12-03 (it reviewed two practice prices, so it cannot be deleted; hide it at go-live). Permanent normal admins `kyla.aquino` and `melvin.espino` created 2026-12-03 (staff, DBGI admin role, same 136
   permissions as `dbgi-practice`; they use the usual test password while the debug login is on; set real passwords at go-live). Not in the practice snapshot. Practice sheets sign in as Owner Practice.
+- Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers) and DBGI
+  administrators (everyone else, owners included).
 - Still **test mode** (`DJANGO_DEBUG=true`: one-click login list, practice data) while employees test.
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive

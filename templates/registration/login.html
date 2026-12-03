@@ -57,11 +57,11 @@
         </section>
       {% endif %}
 
-      {% if development_admin_users %}
-        <section class="debug-account-group" aria-labelledby="admin-accounts-heading">
-          <h3 id="admin-accounts-heading">DBGI administrators</h3>
+      {% for group in development_admin_groups %}
+        <section class="debug-account-group" aria-labelledby="admin-accounts-heading-{{ group.key }}">
+          <h3 id="admin-accounts-heading-{{ group.key }}">{{ group.title }}</h3>
           <div class="debug-account-list">
-            {% for account in development_admin_users %}
+            {% for account in group.users %}
               <div class="debug-account debug-admin-account">
                 <div class="debug-account-details">
                   <strong>{{ account.get_full_name|default:account.username }}</strong>
@@ -86,7 +86,7 @@
             {% endfor %}
           </div>
         </section>
-      {% endif %}
+      {% endfor %}
     </aside>
   {% endif %}
 </div>

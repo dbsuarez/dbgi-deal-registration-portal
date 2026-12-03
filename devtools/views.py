@@ -56,7 +56,24 @@ class DevelopmentLoginView(LoginView):
             context["development_company_users"] = [
                 user for user in users if not user.is_dbgi_admin and user.pk not in paired
             ]
-            context["development_admin_users"] = [user for user in users if user.is_dbgi_admin]
+            admins = [user for user in users if user.is_dbgi_admin]
+            context["development_admin_users"] = admins
+            context["development_admin_groups"] = [
+                group
+                for group in (
+                    {
+                        "key": "super-admin",
+                        "title": "DBGI Super administrators",
+                        "users": [user for user in admins if user.is_superuser],
+                    },
+                    {
+                        "key": "admin",
+                        "title": "DBGI administrators",
+                        "users": [user for user in admins if not user.is_superuser],
+                    },
+                )
+                if group["users"]
+            ]
         return context
 
 

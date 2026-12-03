@@ -333,10 +333,18 @@ class RegistrationApiTests(TestCase):
 
     @override_settings(DEBUG=True)
     def test_development_login_lists_grouped_accounts_and_signs_in(self):
+        User.objects.create_user(
+            "plain-admin",
+            password="example-password",
+            role=User.Role.DBGI_ADMIN,
+            is_staff=True,
+        )
         response = self.client.get("/accounts/login/")
         self.assertContains(response, "/static/registrations/app.css")
         self.assertContains(response, "Company users")
-        self.assertContains(response, "DBGI administrators")
+        self.assertContains(response, "DBGI Super administrators")
+        self.assertContains(response, ">DBGI administrators<")
+        self.assertContains(response, "plain-admin")
         self.assertContains(response, self.user_a.username)
         self.assertContains(response, self.admin.username)
 
