@@ -10,6 +10,11 @@ import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOu
 // (`_attention_rules` in registrations/api.py); `meaning` is the plain explanation in the legend.
 export const NEEDS_ACTION_REASONS = [
   {
+    label: "Review registration",
+    Icon: RateReviewOutlinedIcon,
+    meaning: "The registration is waiting for review",
+  },
+  {
     label: "Close this deal",
     Icon: BlockOutlinedIcon,
     meaning: "Another company won the project, so cancel this deal",
@@ -38,10 +43,5 @@ export const NEEDS_ACTION_REASONS = [
     label: "Decide repeat order",
     Icon: ReplayOutlinedIcon,
     meaning: "A company asked to use its price again",
-  },
-  {
-    label: "Review registration",
-    Icon: RateReviewOutlinedIcon,
-    meaning: "The registration is waiting for review",
   },
 ] as const;

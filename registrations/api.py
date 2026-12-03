@@ -1748,6 +1748,21 @@ def _attention_rules(user):
     won = Opportunity.ProjectStatus.WON
     return [
         (
+            "Review registration",
+            (
+                Q(
+                    status__in=[
+                        Registration.Status.SUBMITTED,
+                        Registration.Status.UNDER_REVIEW,
+                        Registration.Status.RESUBMITTED,
+                        Registration.Status.REVIEW_REQUIRED,
+                    ]
+                )
+                | Q(needs_review=True)
+            )
+            & open_deal,
+        ),
+        (
             "Close this deal",
             Q(
                 opportunity_scope__opportunity__project_status=won,
@@ -1777,21 +1792,6 @@ def _attention_rules(user):
         (
             "Decide repeat order",
             Q(repeat_orders__status=RepeatOrder.Status.PENDING) & open_deal,
-        ),
-        (
-            "Review registration",
-            (
-                Q(
-                    status__in=[
-                        Registration.Status.SUBMITTED,
-                        Registration.Status.UNDER_REVIEW,
-                        Registration.Status.RESUBMITTED,
-                        Registration.Status.REVIEW_REQUIRED,
-                    ]
-                )
-                | Q(needs_review=True)
-            )
-            & open_deal,
         ),
     ]
 

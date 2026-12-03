@@ -351,8 +351,8 @@ describe("App", () => {
       project_title: "Municipal printer project",
       company_name: "North Dealer",
       end_user_name: "Sample municipality",
-      status: "eligible_matched",
-      status_label: "Registered",
+      status: "submitted",
+      status_label: "Submitted",
       needs_review: false,
       created_at: "2026-10-19T01:00:00Z",
       version: 1,
@@ -448,6 +448,9 @@ describe("App", () => {
         {},
         { timeout: 5000 },
       ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Registration needs your review"),
     ).toBeInTheDocument();
     expect(screen.getByText("Price waiting")).toBeInTheDocument();
     expect(

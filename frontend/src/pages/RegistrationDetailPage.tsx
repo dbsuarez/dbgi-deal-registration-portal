@@ -237,17 +237,25 @@ export default function RegistrationDetailPage() {
   const certificatesWaiting =
     session.is_dbgi_admin && !!registration?.certificates_due_report_id;
   // The first thing that waits, in the order it appears most urgent. Used to scroll to it.
-  const firstWaitingId = certificatesWaiting
-    ? "certificates-due"
-    : reportsWaiting[0]
-      ? `outcome-report-${reportsWaiting[0].id}`
-      : pricesWaiting[0]
-        ? `approval-row-${pricesWaiting[0].id}`
-        : renewalsWaiting[0]
-          ? `approval-row-${renewalsWaiting[0].id}`
-          : repeatOrdersWaiting[0]
-            ? `repeat-order-${repeatOrdersWaiting[0].id}`
-            : undefined;
+  // A registration waiting for review comes first: prices and the rest depend on it being accepted.
+  const reviewWaiting =
+    session.is_dbgi_admin &&
+    ["submitted", "resubmitted", "review_required", "under_review"].includes(
+      registration?.status ?? "",
+    );
+  const firstWaitingId = reviewWaiting
+    ? "registration-review"
+    : certificatesWaiting
+      ? "certificates-due"
+      : reportsWaiting[0]
+        ? `outcome-report-${reportsWaiting[0].id}`
+        : pricesWaiting[0]
+          ? `approval-row-${pricesWaiting[0].id}`
+          : renewalsWaiting[0]
+            ? `approval-row-${renewalsWaiting[0].id}`
+            : repeatOrdersWaiting[0]
+              ? `repeat-order-${repeatOrdersWaiting[0].id}`
+              : undefined;
   const scrolledFor = useRef<string | null>(null);
 
   // Bring the item that needs a decision into view once per deal, so a person arriving from a
@@ -720,7 +728,15 @@ export default function RegistrationDetailPage() {
       )}
 
       {session.is_dbgi_admin && (
-        <Paper sx={{ mb: 3, p: 3 }}>
+        <Paper
+          id="registration-review"
+          sx={{
+            mb: 3,
+            p: 3,
+            scrollMarginTop: 96,
+            ...(reviewWaiting ? needsActionRowSx : {}),
+          }}
+        >
           {isAutomaticallyMatched && (
             <Alert severity="success" sx={{ mb: 2 }}>
               Automatically matched. The system found one exact normalized
@@ -736,6 +752,19 @@ export default function RegistrationDetailPage() {
             <Box>
               <Stack direction="row" spacing={1} alignItems="center">
                 <Typography variant="h2">DBGI review</Typography>
+                {reviewWaiting && (
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    alignItems="center"
+                    role="status"
+                  >
+                    <AttentionDot />
+                    <Typography variant="body2" color="error" fontWeight={700}>
+                      Registration needs your review
+                    </Typography>
+                  </Stack>
+                )}
                 <IconButton
                   aria-label="Explain matching suggestion"
                   onClick={() => setExplanationOpen(true)}

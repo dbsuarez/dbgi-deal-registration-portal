@@ -328,6 +328,11 @@ export default function RegistrationListPage() {
     sortModel,
   ]);
 
+  const textScale = parseFloat(textSizeSpec.font) / 0.875;
+  const maxNeedsActionIcons = rows.reduce(
+    (most, row) => Math.max(most, row.needs_action?.length ?? 0),
+    0,
+  );
   const baseColumns = useMemo<GridColDef<RegistrationListItem>[]>(
     () => [
       ...(session.is_dbgi_admin
@@ -335,7 +340,13 @@ export default function RegistrationListPage() {
             {
               field: "needs_action",
               headerName: "Needs action",
-              minWidth: 150,
+              // Wide enough for the header words (they grow with the text size), or for the most icons
+              // any deal on this page has.
+              width: Math.max(
+                Math.round(150 * textScale),
+                maxNeedsActionIcons * 26 + 24,
+              ),
+              minWidth: Math.round(150 * textScale),
               sortable: false,
               renderCell: ({ row }) =>
                 row.id === -1 || !row.needs_action?.length ? null : (
@@ -548,7 +559,7 @@ export default function RegistrationListPage() {
               ],
       },
     ],
-    [session.is_dbgi_admin],
+    [maxNeedsActionIcons, session.is_dbgi_admin, textScale],
   );
   const columns = useMemo(() => {
     const positions = new Map(

@@ -32,7 +32,7 @@ Last updated: 2026-12-03
   superadmin, by choice); `dbgi-practice` is for testing only (hide or delete at go-live); `owner-practice` is a test owner,
   switched off and back on 2026-12-03 (it reviewed two practice prices, so it cannot be deleted; hide it at go-live). Permanent normal admins `kyla.aquino` and `melvin.espino` created 2026-12-03 (staff, DBGI admin role, same 136
   permissions as `dbgi-practice`; they use the usual test password while the debug login is on; set real passwords at go-live). Not in the practice snapshot. Practice sheets sign in as Owner Practice.
-- Deal list for DBGI admins (2026-12-03): a "Needs action" column of icons with a legend above the table (labels, icons
+- Deal list for DBGI admins (2026-12-03): a "Needs action" column of icons with a legend above the table (Review registration is always the top priority, on the list and for the deal page's auto-scroll; labels, icons
   and meanings in `components/needsActionReasons.ts`; rules in `_attention_rules` in `registrations/api.py`), a
   "Needs action (N)" filter button, a "Won by" column, and deals grouped by project by default (the "Group by project"
   button turns it off; project order, then submission order, with each project shaded). The table's density and a Text

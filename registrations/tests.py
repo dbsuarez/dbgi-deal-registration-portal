@@ -2367,6 +2367,10 @@ class RegistrationApiTests(TestCase):
         self.assertIn("Close this deal", by_id[self.registration_b.pk]["needs_action"])
         self.assertNotIn("Close this deal", by_id[self.registration_a.pk]["needs_action"])
         self.assertGreaterEqual(listed["needs_action_total"], 2)
+        # A registration waiting for review is always listed first, before prices and the rest.
+        from .api import _attention_rules
+
+        self.assertEqual(_attention_rules(self.admin)[0][0], "Review registration")
         # The list says who won and which project each deal belongs to, and can sort by project.
         self.assertEqual(by_id[self.registration_b.pk]["won_by_company_name"], self.company_a.name)
         self.assertEqual(
