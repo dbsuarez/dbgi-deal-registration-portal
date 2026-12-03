@@ -32,6 +32,11 @@ Last updated: 2026-12-03
   superadmin, by choice); `dbgi-practice` is for testing only (hide or delete at go-live); `owner-practice` is a test owner,
   switched off and back on 2026-12-03 (it reviewed two practice prices, so it cannot be deleted; hide it at go-live). Permanent normal admins `kyla.aquino` and `melvin.espino` created 2026-12-03 (staff, DBGI admin role, same 136
   permissions as `dbgi-practice`; they use the usual test password while the debug login is on; set real passwords at go-live). Not in the practice snapshot. Practice sheets sign in as Owner Practice.
+- Deal list for DBGI admins (2026-12-03): a red "Needs action" column (close a deal on a won project,
+  issue certificates, decide an outcome report, price, renewal or repeat order, review a registration; rules in
+  `_attention_rules` in `registrations/api.py`), a "Needs action (N)" filter button, a "Won by" column, a "Project
+  group" column with a "Group by project" button (sorts by project and shades each project), and a text size control
+  (four sizes, saved per person in the grid settings in the browser).
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`). Not committed or deployed yet.

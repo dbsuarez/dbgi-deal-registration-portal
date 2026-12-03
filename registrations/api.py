@@ -238,12 +238,19 @@ class RegistrationListItem(Schema):
     project_status: str | None
     project_status_label: str
     project_status_view: str | None = None
+    # DBGI admins only: the company that won the project this deal is linked to.
+    won_by_company_name: str | None = None
+    # DBGI admins only: the project this deal is linked to, so deals of one project can be grouped.
+    project_name: str | None = None
+    opportunity_id: int | None = None
     price_status: str
     price_status_label: str
     total_requested_value: Decimal
     bid_date: date
     age_days: int
     needs_review: bool
+    # DBGI admins only: what is waiting for them on this deal, most urgent first.
+    needs_action: list[str] = Field(default_factory=list)
     created_at: datetime
     version: int
 
@@ -251,6 +258,8 @@ class RegistrationListItem(Schema):
 class RegistrationListResponse(Schema):
     items: list[RegistrationListItem]
     total: int
+    # DBGI admins only: how many deals have something waiting, whatever the filters.
+    needs_action_total: int = 0
     page: int
     page_size: int
     grand_total: Decimal
@@ -913,7 +922,10 @@ def _company_id(user):
 def _registration_queryset(user):
     company_id = _company_id(user)
     queryset = Registration.objects.select_related(
-        "company", "submitted_by", "end_user", "opportunity_scope__opportunity"
+        "company",
+        "submitted_by",
+        "end_user",
+        "opportunity_scope__opportunity__won_by_company",
     ).prefetch_related("items__product", "items__price_approval", "category_approvals")
     if company_id is False:
         return queryset.none()
@@ -922,7 +934,23 @@ def _registration_queryset(user):
     return queryset
 
 
-def _serialize_registration(registration, user=None):
+def _won_by_company_name(registration, user):
+    """DBGI only: the winner of the linked project, so the deal list can show it."""
+    if not (user and user.is_dbgi_admin) or not registration.opportunity_scope_id:
+        return None
+    winner = registration.opportunity_scope.opportunity.won_by_company
+    return winner.name if winner else None
+
+
+def _project_group(registration, user):
+    """DBGI only: which project the deal belongs to (None when it is not linked yet)."""
+    if not (user and user.is_dbgi_admin) or not registration.opportunity_scope_id:
+        return {"project_name": None, "opportunity_id": None}
+    opportunity = registration.opportunity_scope.opportunity
+    return {"project_name": opportunity.title, "opportunity_id": opportunity.pk}
+
+
+def _serialize_registration(registration, user=None, needs_action=None):
     total_requested_value = sum(
         (item.requested_total for item in registration.items.all()), Decimal("0.00")
     )
@@ -942,12 +970,15 @@ def _serialize_registration(registration, user=None):
         "project_status": registration.project_status,
         "project_status_label": registration.project_status_label_for(user),
         "project_status_view": registration.project_status_view(user),
+        "won_by_company_name": _won_by_company_name(registration, user),
+        **_project_group(registration, user),
         "price_status": registration.price_status,
         "price_status_label": registration.price_status_label,
         "total_requested_value": total_requested_value,
         "bid_date": registration.bid_date,
         "age_days": max((timezone.localdate() - registration.created_at.date()).days, 0),
         "needs_review": registration.needs_review,
+        "needs_action": needs_action or [],
         "created_at": registration.created_at,
         "version": registration.version,
     }
@@ -1706,6 +1737,87 @@ def _selected_end_user(user, end_user_id):
     return get_object_or_404(_visible_end_users(user), pk=end_user_id)
 
 
+def _attention_rules(user):
+    """DBGI only: what can wait for an admin on a deal, as (label, filter), most urgent first.
+    The list page uses the same rules to mark deals and to filter to the ones that need action."""
+    closed = [Registration.Status.CLOSED, Registration.Status.REJECTED]
+    open_deal = ~Q(status__in=closed)
+    price_waiting = [RegistrationCategoryApproval.Status.PENDING]
+    if user.is_price_owner:
+        price_waiting.append(RegistrationCategoryApproval.Status.OWNER_REVIEW)
+    won = Opportunity.ProjectStatus.WON
+    return [
+        (
+            "Close this deal",
+            Q(
+                opportunity_scope__opportunity__project_status=won,
+                opportunity_scope__opportunity__won_by_company__isnull=False,
+            )
+            & ~Q(company_id=F("opportunity_scope__opportunity__won_by_company_id"))
+            & open_deal,
+        ),
+        (
+            "Issue certificates",
+            Q(
+                outcome_reports__outcome=ProjectOutcomeReport.Outcome.WON,
+                outcome_reports__status=ProjectOutcomeReport.Status.CONFIRMED,
+                outcome_reports__certificates_done_at__isnull=True,
+            )
+            & open_deal,
+        ),
+        (
+            "Decide outcome report",
+            Q(outcome_reports__status=ProjectOutcomeReport.Status.PENDING) & open_deal,
+        ),
+        ("Decide price", Q(category_approvals__status__in=price_waiting) & open_deal),
+        (
+            "Decide renewal",
+            Q(category_approvals__renewals__status=PriceApprovalRenewal.Status.PENDING) & open_deal,
+        ),
+        (
+            "Decide repeat order",
+            Q(repeat_orders__status=RepeatOrder.Status.PENDING) & open_deal,
+        ),
+        (
+            "Review registration",
+            (
+                Q(
+                    status__in=[
+                        Registration.Status.SUBMITTED,
+                        Registration.Status.UNDER_REVIEW,
+                        Registration.Status.RESUBMITTED,
+                        Registration.Status.REVIEW_REQUIRED,
+                    ]
+                )
+                | Q(needs_review=True)
+            )
+            & open_deal,
+        ),
+    ]
+
+
+def _attention_filter(user):
+    combined = Q()
+    for _label, rule in _attention_rules(user):
+        combined |= rule
+    return combined
+
+
+def _attention_by_deal(registration_ids, user):
+    """Map each deal id to its waiting labels, one small query per rule."""
+    found = {registration_id: [] for registration_id in registration_ids}
+    for label, rule in _attention_rules(user):
+        matching = (
+            Registration.objects.filter(pk__in=registration_ids)
+            .filter(rule)
+            .values_list("pk", flat=True)
+            .distinct()
+        )
+        for registration_id in matching:
+            found[registration_id].append(label)
+    return found
+
+
 @api.get(
     "/registrations",
     auth=django_auth,
@@ -1740,7 +1852,10 @@ def list_registrations(
         "-end_user_name",
         "company__name",
         "-company__name",
+        "opportunity_scope__opportunity__title",
+        "-opportunity_scope__opportunity__title",
     ] = "-created_at",
+    needs_action: bool = False,
 ):
     if page < 1 or page_size < 1 or page_size > 100:
         return Status(
@@ -1751,6 +1866,18 @@ def list_registrations(
             },
         )
     queryset = _registration_queryset(request.user)
+    is_admin = request.user.is_dbgi_admin
+    needs_action_total = (
+        queryset.filter(
+            pk__in=queryset.filter(_attention_filter(request.user)).values("pk")
+        ).count()
+        if is_admin
+        else 0
+    )
+    if needs_action and is_admin:
+        queryset = queryset.filter(
+            pk__in=queryset.filter(_attention_filter(request.user)).values("pk")
+        )
     if search.strip():
         term = search.strip()
         queryset = queryset.filter(
@@ -1774,10 +1901,23 @@ def list_registrations(
         )
     )["total"] or Decimal("0.00")
     start = (page - 1) * page_size
-    records = queryset.order_by(sort)[start : start + page_size]
+    # Deals of one project stay together, in the order they were submitted.
+    ordering = (
+        [sort, "opportunity_scope__opportunity_id", "original_submitted_at", "id"]
+        if "opportunity" in sort
+        else [sort]
+    )
+    records = list(queryset.order_by(*ordering)[start : start + page_size])
+    attention = (
+        _attention_by_deal([record.pk for record in records], request.user) if is_admin else {}
+    )
     return {
-        "items": [_serialize_registration(record, request.user) for record in records],
+        "items": [
+            _serialize_registration(record, request.user, attention.get(record.pk))
+            for record in records
+        ],
         "total": total,
+        "needs_action_total": needs_action_total,
         "page": page,
         "page_size": page_size,
         "grand_total": grand_total,

@@ -51,6 +51,12 @@ export type RegistrationListItem = {
   bid_date: string;
   age_days: number;
   needs_review: boolean;
+  // DBGI admins only: what waits for them on this deal, most urgent first.
+  needs_action?: string[];
+  // DBGI admins only: who won the linked project, and which project the deal belongs to.
+  won_by_company_name?: string | null;
+  project_name?: string | null;
+  opportunity_id?: number | null;
   created_at: string;
   version: number;
 };
@@ -58,6 +64,7 @@ export type RegistrationListItem = {
 export type RegistrationPage = {
   items: RegistrationListItem[];
   total: number;
+  needs_action_total?: number;
   page: number;
   page_size: number;
   grand_total: string;
@@ -672,6 +679,7 @@ export function getRegistrations(
   sort: string,
   projectStatus: string,
   registrationStatus: string,
+  needsAction: boolean,
   signal?: AbortSignal,
 ) {
   const params = new URLSearchParams({
@@ -680,6 +688,7 @@ export function getRegistrations(
     search,
     sort,
   });
+  if (needsAction) params.set("needs_action", "true");
   if (projectStatus) params.set("project_status", projectStatus);
   if (registrationStatus) params.set("registration_status", registrationStatus);
   return request<RegistrationPage>(`/api/v1/registrations?${params}`, signal);

@@ -2348,6 +2348,49 @@ class RegistrationApiTests(TestCase):
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get(report["award_notice_url"]).status_code, 200)
 
+    def test_the_deal_list_marks_what_waits_for_dbgi_and_can_filter_to_it(self):
+        self.link_to_project(self.registration_a, self.registration_b)
+        self.client.force_login(self.user_a)
+        self.report_outcome(self.registration_a)
+        self.client.force_login(self.admin)
+        listed = self.client.get("/api/v1/registrations?needs_action=true").json()
+        by_id = {row["id"]: row for row in listed["items"]}
+        # The reported win waits for DBGI to decide it.
+        self.assertIn("Decide outcome report", by_id[self.registration_a.pk]["needs_action"])
+        report = ProjectOutcomeReport.objects.get()
+        self.decide_outcome(report)
+
+        listed = self.client.get("/api/v1/registrations").json()
+        by_id = {row["id"]: row for row in listed["items"]}
+        # The winner needs its certificates, and the other company's deal needs closing.
+        self.assertIn("Issue certificates", by_id[self.registration_a.pk]["needs_action"])
+        self.assertIn("Close this deal", by_id[self.registration_b.pk]["needs_action"])
+        self.assertNotIn("Close this deal", by_id[self.registration_a.pk]["needs_action"])
+        self.assertGreaterEqual(listed["needs_action_total"], 2)
+        # The list says who won and which project each deal belongs to, and can sort by project.
+        self.assertEqual(by_id[self.registration_b.pk]["won_by_company_name"], self.company_a.name)
+        self.assertEqual(
+            by_id[self.registration_a.pk]["opportunity_id"],
+            by_id[self.registration_b.pk]["opportunity_id"],
+        )
+        self.assertTrue(by_id[self.registration_a.pk]["project_name"])
+        grouped = self.client.get(
+            "/api/v1/registrations?sort=opportunity_scope__opportunity__title"
+        )
+        self.assertEqual(grouped.status_code, 200)
+
+        filtered = self.client.get("/api/v1/registrations?needs_action=true").json()
+        self.assertEqual(filtered["total"], listed["needs_action_total"])
+        self.assertTrue(all(row["needs_action"] for row in filtered["items"]))
+
+        # A partner never sees the markers, and the filter does nothing for them.
+        self.client.force_login(self.user_b)
+        partner = self.client.get("/api/v1/registrations?needs_action=true").json()
+        self.assertEqual(partner["needs_action_total"], 0)
+        self.assertTrue(all(row["needs_action"] == [] for row in partner["items"]))
+        self.assertTrue(all(row["won_by_company_name"] is None for row in partner["items"]))
+        self.assertTrue(all(row["project_name"] is None for row in partner["items"]))
+
     def test_word_and_excel_files_always_download_even_for_a_preview(self):
         from django.core.files.base import ContentFile
 

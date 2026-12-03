@@ -92,6 +92,66 @@ describe("App", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows what waits for a DBGI admin, who won, and remembers the text size", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const body = url.includes("/notifications")
+          ? { items: [], total: 0, unread_count: 0, page: 1, page_size: 1 }
+          : url.includes("/api/v1/session")
+            ? { ...session, username: "admin-a", is_dbgi_admin: true }
+            : {
+                items: [
+                  {
+                    id: 2,
+                    reference: "DBGI-000002",
+                    project_title: "Provincial printer project",
+                    company_name: "South Dealer",
+                    end_user_name: "Sample province",
+                    status: "eligible_matched",
+                    status_label: "Registered",
+                    needs_review: false,
+                    needs_action: ["Close this deal"],
+                    won_by_company_name: "North Dealer",
+                    project_name: "Provincial printers",
+                    opportunity_id: 7,
+                    created_at: "2026-10-19T01:00:00Z",
+                    version: 1,
+                  },
+                ],
+                total: 1,
+                needs_action_total: 3,
+                page: 1,
+                page_size: 25,
+              };
+        return Promise.resolve(
+          new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText("Close this deal", {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("North Dealer")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Needs action (3)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Group by project" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Large text" }));
+    expect(
+      JSON.parse(localStorage.getItem("dbgi-registration-grid:admin-a") ?? "{}")
+        .textSize,
+    ).toBe("large");
+    localStorage.removeItem("dbgi-registration-grid:admin-a");
+  });
+
   it("renders a useful page for an unknown route", async () => {
     window.history.pushState({}, "", "/missing-page/");
     vi.stubGlobal(

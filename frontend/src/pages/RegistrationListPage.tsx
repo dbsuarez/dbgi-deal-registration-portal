@@ -14,6 +14,8 @@ import {
   MenuItem,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -36,6 +38,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { getRegistrations, type RegistrationListItem } from "../api";
+import { AttentionDot } from "../components/NeedsAttention";
 import { useSession } from "../session";
 import { getStatusColor } from "../status";
 
@@ -92,6 +95,21 @@ function loadGridPreference(key: string) {
   }
 }
 
+// Text sizes for the deal table. The choice is remembered per person with the other grid settings.
+const TEXT_SIZES = [
+  { key: "small", label: "Small", font: "0.8125rem", row: 42, header: 48 },
+  { key: "medium", label: "Medium", font: "0.875rem", row: 52, header: 56 },
+  { key: "large", label: "Large", font: "1rem", row: 60, header: 62 },
+  {
+    key: "xlarge",
+    label: "Extra large",
+    font: "1.125rem",
+    row: 68,
+    header: 68,
+  },
+] as const;
+type TextSizeKey = (typeof TEXT_SIZES)[number]["key"];
+
 function OverflowText({ children }: { children: string }) {
   const textRef = useRef<HTMLDivElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
@@ -130,6 +148,8 @@ export default function RegistrationListPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [projectStatus, setProjectStatus] = useState("");
   const [registrationStatus, setRegistrationStatus] = useState("");
+  const [needsActionOnly, setNeedsActionOnly] = useState(false);
+  const [needsActionTotal, setNeedsActionTotal] = useState(0);
   const [filterModel, setFilterModel] = useState<GridFilterModel>({
     items: [],
   });
@@ -141,6 +161,14 @@ export default function RegistrationListPage() {
     { field: "created_at", sort: "desc" },
   ]);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [textSize, setTextSize] = useState<TextSizeKey>(() => {
+    const saved = loadGridPreference(
+      `dbgi-registration-grid:${session.username}`,
+    ).textSize;
+    return TEXT_SIZES.some((size) => size.key === saved) ? saved : "medium";
+  });
+  const textSizeSpec =
+    TEXT_SIZES.find((size) => size.key === textSize) ?? TEXT_SIZES[1];
   const preferenceKey = `dbgi-registration-grid:${session.username}`;
   const [columnVisibilityModel, setColumnVisibilityModel] =
     useState<GridColumnVisibilityModel>(
@@ -161,9 +189,16 @@ export default function RegistrationListPage() {
         visibility: columnVisibilityModel,
         widths: columnWidths,
         order: columnOrder,
+        textSize,
       }),
     );
-  }, [columnOrder, columnVisibilityModel, columnWidths, preferenceKey]);
+  }, [
+    columnOrder,
+    columnVisibilityModel,
+    columnWidths,
+    preferenceKey,
+    textSize,
+  ]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -179,7 +214,9 @@ export default function RegistrationListPage() {
     const sortField =
       activeSort?.field === "company_name"
         ? "company__name"
-        : activeSort?.field;
+        : activeSort?.field === "project_name"
+          ? "opportunity_scope__opportunity__title"
+          : activeSort?.field;
     const sort = activeSort
       ? `${activeSort.sort === "desc" ? "-" : ""}${sortField}`
       : "-created_at";
@@ -194,12 +231,14 @@ export default function RegistrationListPage() {
       sort,
       projectStatus,
       registrationStatus,
+      needsActionOnly,
       controller.signal,
     )
       .then((result) => {
         setRows(result.items);
         setTotal(result.total);
         setGrandTotal(result.grand_total ?? "0.00");
+        setNeedsActionTotal(result.needs_action_total ?? 0);
       })
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === "AbortError")
@@ -214,6 +253,7 @@ export default function RegistrationListPage() {
     return () => controller.abort();
   }, [
     debouncedSearch,
+    needsActionOnly,
     paginationModel,
     projectStatus,
     refreshKey,
@@ -223,6 +263,39 @@ export default function RegistrationListPage() {
 
   const baseColumns = useMemo<GridColDef<RegistrationListItem>[]>(
     () => [
+      ...(session.is_dbgi_admin
+        ? [
+            {
+              field: "needs_action",
+              headerName: "Needs action",
+              minWidth: 190,
+              sortable: false,
+              renderCell: ({ row }) =>
+                row.id === -1 || !row.needs_action?.length ? null : (
+                  <Tooltip title={row.needs_action.join(", ")} enterDelay={300}>
+                    <Box
+                      component="span"
+                      sx={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 0.75,
+                        color: "error.main",
+                        fontWeight: 700,
+                        minWidth: 0,
+                      }}
+                    >
+                      <AttentionDot />
+                      <OverflowText>
+                        {row.needs_action.length > 1
+                          ? `${row.needs_action[0]} +${row.needs_action.length - 1}`
+                          : row.needs_action[0]}
+                      </OverflowText>
+                    </Box>
+                  </Tooltip>
+                ),
+            } as GridColDef<RegistrationListItem>,
+          ]
+        : []),
       {
         field: "reference",
         headerName: "Reference",
@@ -252,6 +325,31 @@ export default function RegistrationListPage() {
               minWidth: 180,
               renderCell: ({ row, value }) =>
                 row.id === -1 ? null : (
+                  <OverflowText>{String(value)}</OverflowText>
+                ),
+            } as GridColDef<RegistrationListItem>,
+          ]
+        : []),
+      ...(session.is_dbgi_admin
+        ? [
+            {
+              field: "project_name",
+              headerName: "Project group",
+              minWidth: 200,
+              renderCell: ({ row, value }) =>
+                row.id === -1 ? null : (
+                  <OverflowText>
+                    {value ? String(value) : "Not linked"}
+                  </OverflowText>
+                ),
+            } as GridColDef<RegistrationListItem>,
+            {
+              field: "won_by_company_name",
+              headerName: "Won by",
+              minWidth: 160,
+              sortable: false,
+              renderCell: ({ row, value }) =>
+                row.id === -1 || !value ? null : (
                   <OverflowText>{String(value)}</OverflowText>
                 ),
             } as GridColDef<RegistrationListItem>,
@@ -415,6 +513,25 @@ export default function RegistrationListPage() {
       });
   }, [baseColumns, columnOrder, columnWidths]);
 
+  const groupedByProject = sortModel[0]?.field === "project_name";
+  // With the list grouped by project, mark where each project starts and shade every other project.
+  const projectGroups = useMemo(() => {
+    const starts = new Set<number>();
+    const odd = new Set<number>();
+    let previous: number | null | undefined;
+    let index = -1;
+    for (const row of rows) {
+      const key = row.opportunity_id ?? null;
+      if (key === null || key !== previous) {
+        starts.add(row.id);
+        index += 1;
+      }
+      if (index % 2 === 1) odd.add(row.id);
+      previous = key;
+    }
+    return { starts, odd };
+  }, [rows]);
+
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
       <Stack
@@ -527,10 +644,40 @@ export default function RegistrationListPage() {
           <MenuItem value="rejected">Rejected</MenuItem>
           <MenuItem value="closed">Cancelled</MenuItem>
         </TextField>
+        {session.is_dbgi_admin && (
+          <Button
+            variant={needsActionOnly ? "contained" : "outlined"}
+            color="error"
+            aria-pressed={needsActionOnly}
+            startIcon={needsActionOnly ? undefined : <AttentionDot />}
+            onClick={() => {
+              setNeedsActionOnly((value) => !value);
+              setPaginationModel((current) => ({ ...current, page: 0 }));
+            }}
+          >
+            {`Needs action (${needsActionTotal})`}
+          </Button>
+        )}
+        {session.is_dbgi_admin && (
+          <Button
+            variant={groupedByProject ? "contained" : "outlined"}
+            aria-pressed={groupedByProject}
+            onClick={() =>
+              setSortModel(
+                groupedByProject
+                  ? [{ field: "created_at", sort: "desc" }]
+                  : [{ field: "project_name", sort: "asc" }],
+              )
+            }
+          >
+            Group by project
+          </Button>
+        )}
         <Button
           variant="text"
           disabled={
             !search &&
+            !needsActionOnly &&
             !projectStatus &&
             !registrationStatus &&
             filterModel.items.length === 0
@@ -540,12 +687,33 @@ export default function RegistrationListPage() {
             setDebouncedSearch("");
             setProjectStatus("");
             setRegistrationStatus("");
+            setNeedsActionOnly(false);
             setFilterModel({ items: [] });
             setPaginationModel((current) => ({ ...current, page: 0 }));
           }}
         >
           Clear all filters
         </Button>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={textSize}
+          aria-label="Text size of the table"
+          onChange={(_event, value: TextSizeKey | null) => {
+            if (value) setTextSize(value);
+          }}
+        >
+          {TEXT_SIZES.map((size, index) => (
+            <ToggleButton
+              key={size.key}
+              value={size.key}
+              aria-label={`${size.label} text`}
+              sx={{ px: 1.25, fontSize: 12 + index * 2, lineHeight: 1 }}
+            >
+              A
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
         <Button
           variant="outlined"
           startIcon={loading ? <CircularProgress size={16} /> : <RefreshIcon />}
@@ -618,6 +786,8 @@ export default function RegistrationListPage() {
           onFilterModelChange={setFilterModel}
           pageSizeOptions={[10, 25, 50, 100]}
           disableRowSelectionOnClick
+          rowHeight={textSizeSpec.row}
+          columnHeaderHeight={textSizeSpec.header}
           onRowDoubleClick={({ row }) => navigate(`/registrations/${row.id}/`)}
           showToolbar
           slots={{ toolbar: RegistrationGridToolbar, exportIcon: ExportUpIcon }}
@@ -626,10 +796,31 @@ export default function RegistrationListPage() {
               `${from}-${to} of ${count === -1 ? `more than ${to}` : count}`,
           }}
           getRowClassName={({ row }) =>
-            row.id === -1 ? "grand-total-row" : ""
+            [
+              row.id === -1 ? "grand-total-row" : "",
+              row.needs_action?.length ? "needs-action-row" : "",
+              groupedByProject && projectGroups.starts.has(row.id)
+                ? "project-start-row"
+                : "",
+              groupedByProject && projectGroups.odd.has(row.id)
+                ? "project-odd-row"
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")
           }
           sx={{
             border: 0,
+            fontSize: textSizeSpec.font,
+            "& .MuiChip-root": { fontSize: "inherit" },
+            "& .needs-action-row": { bgcolor: "rgba(211, 47, 47, 0.08)" },
+            "& .project-odd-row:not(.needs-action-row)": {
+              bgcolor: "action.hover",
+            },
+            "& .project-start-row": {
+              borderTop: 2,
+              borderColor: "primary.main",
+            },
             "& .grand-total-row": {
               bgcolor: "action.hover",
               borderTop: 1,
