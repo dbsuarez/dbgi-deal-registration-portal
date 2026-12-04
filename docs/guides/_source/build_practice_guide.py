@@ -104,7 +104,16 @@ for number, replacements in [
             ),
         ],
     ),
-    (9, [("Open your deal from the first sheet and", "Open " + FIRST_DEAL + " and")]),
+    (
+        9,
+        [
+            ("Open your deal from the first sheet and", "Open " + FIRST_DEAL + " and"),
+            (
+                "(for example: please send the notice of award)",
+                "(for example: please say who won the project and how you were told)",
+            ),
+        ],
+    ),
     (
         14,
         [

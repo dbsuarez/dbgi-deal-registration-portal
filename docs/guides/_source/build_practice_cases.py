@@ -213,8 +213,8 @@ CASES = [
             ),
             (
                 "DBGI",
-                "Under **Project outcome reports**, click **Do not accept**. Type a note (for example: please send the "
-                "notice of award) and confirm.",
+                "Under **Project outcome reports**, click **Do not accept**. Type a note (for example: please say who won the "
+                "project and how you were told) and confirm.",
                 "36",
             ),
             (
