@@ -150,6 +150,11 @@ def registration_change_details(before, after):
         after.get("items") or [],
         key=lambda item: item.get("product") or item.get("non_catalog_name") or "Product",
         describe=_describe_product,
+        fields=[
+            ("quantity", "Quantity", str),
+            ("requested_unit_price", "Price", _money),
+            ("justification", "Reason", _text),
+        ],
     )
     changes += _collection_changes(
         "Competitor item",
@@ -157,6 +162,7 @@ def registration_change_details(before, after):
         after.get("competitor_items") or [],
         key=lambda item: f"{item.get('brand', '')} {item.get('item_name', '')}".strip() or "Item",
         describe=_describe_competitor,
+        fields=[("bid_price", "Bid price", _money), ("remarks", "Remarks", _text)],
     )
     changes += _collection_changes(
         "Attachment",
@@ -164,6 +170,7 @@ def registration_change_details(before, after):
         after.get("attachments") or [],
         key=lambda item: item.get("name") or "File",
         describe=lambda item: item.get("description") or "No description",
+        fields=[("description", "Description", _text)],
     )
     return changes
 
@@ -211,8 +218,14 @@ def _describe_competitor(item):
     return f"{text}, {remarks}" if remarks else text
 
 
-def _collection_changes(label, before_items, after_items, key, describe):
-    """Rows for items added, removed or changed. Items are matched by their key, in order."""
+def _text(value):
+    return str(value) if value not in (None, "") else "None"
+
+
+def _collection_changes(label, before_items, after_items, key, describe, fields):
+    """Rows for items added, removed or changed. Items are matched by their key, in order. A
+    changed item gets one row per field that changed (for example only its quantity), so the
+    reader sees exactly what is different and nothing that stayed the same."""
     if before_items == after_items:
         return []
     pool = {}
@@ -223,14 +236,15 @@ def _collection_changes(label, before_items, after_items, key, describe):
         bucket = pool.get(key(item))
         if bucket:
             old = bucket.pop(0)
-            if describe(old) != describe(item):
-                rows.append(
-                    {
-                        "label": f"{label} {key(item)}",
-                        "previous": describe(old),
-                        "current": describe(item),
-                    }
-                )
+            for name, field_label, show in fields:
+                if old.get(name) != item.get(name):
+                    rows.append(
+                        {
+                            "label": f"{label} {key(item)}: {field_label}",
+                            "previous": show(old.get(name)),
+                            "current": show(item.get(name)),
+                        }
+                    )
         else:
             added.append(item)
     for item in added:

@@ -53,8 +53,9 @@ Last updated: 2026-12-03
   backup keep the old wording on purpose.
 - Returned or rejected deals (2026-12-03): the company's "What happens next?" box now shows DBGI's own words (the
   latest Request changes or Reject entry) with an Edit registration button, so nobody has to hunt for them under Activity.
-- Clear edits (2026-12-04): Activity change rows are specific (`registrations/audit.py`: one row per product, competitor
-  item or attachment, e.g. "Requested product M1820W: 5 x 9,500.00 to 10 x 9,000.00"; the version line is left out).
+- Clear edits (2026-12-04): Activity change rows are specific (`registrations/audit.py`: one row per changed field of a
+  product, competitor item or attachment, e.g. "Requested product M1820W: Quantity: 5 to 10", unchanged fields are not
+  listed; the version line is left out). Old values are crossed out and new ones highlighted (`components/ChangeDisplay.tsx`).
   A deal back for review shows a "Why this needs another review" box to DBGI admins (who, when, what changed, and
   what DBGI asked for after a return), the list has its own "Review after edit" reason, the email to DBGI names what
   changed, and Company edit, Administrative correction and Admin update entries name the changed fields.

@@ -62,6 +62,7 @@ import {
   type RegistrationDetail,
 } from "../api";
 import { useSession } from "../session";
+import { NewValue, OldValue } from "../components/ChangeDisplay";
 import { AttentionDot } from "../components/NeedsAttention";
 import { needsActionRowSx } from "../components/needsAttentionStyles";
 import { getStatusColor, getStatusExplanation } from "../status";
@@ -971,14 +972,24 @@ export default function RegistrationDetailPage() {
                     {editChanges.map((change) => (
                       <li key={change.label}>
                         <Typography variant="body2">
-                          <strong>{change.label}:</strong>{" "}
-                          {change.previous === "Not there before"
-                            ? `added, ${change.current}`
-                            : change.current === "Removed"
-                              ? `removed (was ${change.previous})`
-                              : change.previous
-                                ? `${change.previous} to ${change.current}`
-                                : change.current}
+                          {change.label}:{" "}
+                          {change.previous === "Not there before" ? (
+                            <>
+                              added <NewValue>{change.current}</NewValue>
+                            </>
+                          ) : change.current === "Removed" ? (
+                            <>
+                              removed (was{" "}
+                              <OldValue>{change.previous}</OldValue>)
+                            </>
+                          ) : change.previous ? (
+                            <>
+                              <OldValue>{change.previous}</OldValue> to{" "}
+                              <NewValue>{change.current}</NewValue>
+                            </>
+                          ) : (
+                            <NewValue>{change.current}</NewValue>
+                          )}
                         </Typography>
                       </li>
                     ))}
@@ -1892,6 +1903,7 @@ export default function RegistrationDetailPage() {
                               <Typography
                                 variant="caption"
                                 color="text.secondary"
+                                sx={{ textDecoration: "line-through" }}
                               >
                                 {change.previous}
                               </Typography>
@@ -1904,7 +1916,7 @@ export default function RegistrationDetailPage() {
                                 to
                               </Typography>
                               <Typography variant="caption">
-                                {change.current}
+                                <NewValue>{change.current}</NewValue>
                               </Typography>
                             </>
                           ) : (

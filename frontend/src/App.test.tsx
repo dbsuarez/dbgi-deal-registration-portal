@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -300,9 +300,9 @@ describe("App", () => {
               current: "review required after edit",
             },
             {
-              label: "Requested product M1820W",
-              previous: "5 x 9,500.00",
-              current: "10 x 9,000.00",
+              label: "Requested product M1820W: Quantity",
+              previous: "5",
+              current: "10",
             },
           ],
         },
@@ -340,9 +340,17 @@ describe("App", () => {
     expect(
       screen.getByText(/changed this deal after DBGI confirmed it/),
     ).toBeInTheDocument();
+    // Only the field that changed is listed: the old value crossed out, the new one highlighted.
     expect(
-      screen.getByText(/5 x 9,500.00 to 10 x 9,000.00/),
+      screen.getByText(/Requested product M1820W: Quantity:/),
     ).toBeInTheDocument();
+    const panel = screen
+      .getByText("Why this needs another review")
+      .closest(".MuiAlert-root") as HTMLElement;
+    expect(within(panel).getByText("5")).toHaveStyle(
+      "text-decoration: line-through",
+    );
+    expect(within(panel).getByText("10")).toHaveStyle("font-weight: 700");
   });
 
   it("renders a useful page for an unknown route", async () => {
