@@ -877,7 +877,11 @@ export default function RegistrationDetailPage() {
                   </Typography>
                   <Chip
                     size="small"
-                    label={`Match score: ${registration.matching_suggestion.score}%`}
+                    label={`Match score: ${registration.matching_suggestion.score}%${
+                      registration.matching_suggestion.candidate_scope_label
+                        ? ` with ${registration.matching_suggestion.candidate_scope_label}`
+                        : ""
+                    }`}
                     color={
                       registration.matching_suggestion.confidence === "high"
                         ? "success"
@@ -892,10 +896,23 @@ export default function RegistrationDetailPage() {
                   )}
                   {registration.matching_suggestion.candidate_scope_label && (
                     <Typography variant="body2" sx={{ mt: 1 }}>
-                      Suggested opportunity scope:{" "}
-                      {registration.matching_suggestion.candidate_scope_label}
+                      Compared with the existing project:{" "}
+                      <strong>
+                        {registration.matching_suggestion.candidate_scope_label}
+                      </strong>
                     </Typography>
                   )}
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    display="block"
+                    sx={{ mt: 0.5 }}
+                  >
+                    The score asks: is this the same project as one already in
+                    the portal? It adds up the end-user name (up to 45), the
+                    address (up to 30), and a product already registered on that
+                    project (25).
+                  </Typography>
                 </>
               ) : (
                 <Typography color="text.secondary">
