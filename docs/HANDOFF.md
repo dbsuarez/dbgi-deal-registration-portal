@@ -3,7 +3,7 @@
 Read this first in a new session, then do the task you were given. Keep it to one page. Update it at the end of every
 finished task (state, next steps, pitfalls). Use roles, never people's names.
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 ## Current state
 
@@ -81,11 +81,19 @@ Last updated: 2026-12-03
   six pairs) before each practice session.
 - Practice sheets refreshed 2026-12-03: new within-limit discount step (9500), unlisted-product cases 5 and 6 now meet
   the 1,000,000 minimum, and the email note is corrected. Reprint both sheets.
-- Tests: backend 193 (4 skipped), Playwright 39, Vitest 18. Ruff, tsc, lint clean.
+- Employee practice (2026-12-04, deployed, commit 0bdebed, migration 0050): the three-part guide was walked through
+  and is final (55 steps, 8 pages; reprint). New: the "Add product to catalog" needs-action mark, red dot on the product
+  row and an email to DBGI admins when a deal has a product not in the catalog (`notify_dbgi_unlisted_product`); the
+  cancel reason "The company was disqualified"; "Issue certificates" shows only while that company still holds the win
+  (a Won project set back to Active clears it); a failed review action shows inside the review box, not as a whole page;
+  the owner's decision note says it appears in Activity. Guide step 3.6 covers a disqualified winner. The server
+  data still holds the finished practice run: restore "Before practice" before the next session.
+- Tests: backend 195 (4 skipped), Playwright 39 (not rerun 2026-12-04), Vitest 20. Ruff, tsc, lint clean.
 
 ## Next
 
-1. Employee practice sessions, then fix what confuses people.
+1. Employee practice sessions with the reprinted guide, then fix what confuses people. Recapture the decision-form
+   screenshots (they still show the old radio label).
 2. Go-live when testing ends: debug off, remove `DJANGO_ALLOW_HTTP_COOKIES`, new secret key and passwords, clean data,
    decide on a separate practice copy. The server is shared and its root user can read everything; DBGI must accept
    that before real data goes in.
