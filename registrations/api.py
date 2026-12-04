@@ -191,7 +191,9 @@ class RegistrationFinalize(Schema):
 
 class RegistrationCloseInput(Schema):
     version: int
-    reason: Literal["another_company_won", "project_cancelled", "stopped_pursuing", "other"]
+    reason: Literal[
+        "another_company_won", "project_cancelled", "stopped_pursuing", "disqualified", "other"
+    ]
     note: str = Field(min_length=5, max_length=1000)
 
 
@@ -1212,7 +1214,15 @@ def _set_project_status(opportunity, status, actor, reason, report=None):
 
 def _certificates_due_report_id(registration, user):
     """DBGI only: the confirmed Won report whose certificates are not marked issued yet."""
-    if not user.is_dbgi_admin:
+    if not user.is_dbgi_admin or not registration.opportunity_scope_id:
+        return None
+    # Only while this company still holds the win: if the project went back to Active (for
+    # example the winner was disqualified), no certificates are due.
+    opportunity = registration.opportunity_scope.opportunity
+    if (
+        opportunity.project_status != Opportunity.ProjectStatus.WON
+        or opportunity.won_by_company_id != registration.company_id
+    ):
         return None
     report = (
         registration.outcome_reports.filter(
@@ -1819,6 +1829,9 @@ def _attention_rules(user):
                 outcome_reports__outcome=ProjectOutcomeReport.Outcome.WON,
                 outcome_reports__status=ProjectOutcomeReport.Status.CONFIRMED,
                 outcome_reports__certificates_done_at__isnull=True,
+                # Only while this company still holds the win.
+                opportunity_scope__opportunity__project_status=won,
+                opportunity_scope__opportunity__won_by_company_id=F("company_id"),
             )
             & open_deal,
         ),

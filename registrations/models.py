@@ -540,6 +540,7 @@ class Registration(models.Model):
         ANOTHER_COMPANY_WON = "another_company_won", "Another company won"
         PROJECT_CANCELLED = "project_cancelled", "The project was cancelled"
         STOPPED_PURSUING = "stopped_pursuing", "The company stopped pursuing it"
+        DISQUALIFIED = "disqualified", "The company was disqualified"
         OTHER = "other", "Other"
         # Deals withdrawn before Close deal replaced Withdraw (2026-11-19).
         WITHDRAWN = "withdrawn", "Withdrawn by the company"

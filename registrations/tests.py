@@ -2412,6 +2412,29 @@ class RegistrationApiTests(TestCase):
         by_id = {row["id"]: row for row in listed["items"]}
         self.assertNotIn("Add product to catalog", by_id[self.registration_a.pk]["needs_action"])
 
+    def test_a_disqualified_winner_no_longer_has_certificates_due_and_can_be_cancelled(self):
+        opportunity = self.link_to_project(self.registration_a, self.registration_b)
+        self.client.force_login(self.user_a)
+        self.report_outcome(self.registration_a)
+        self.client.force_login(self.admin)
+        self.decide_outcome(ProjectOutcomeReport.objects.get())
+        listed = {r["id"]: r for r in self.client.get("/api/v1/registrations").json()["items"]}
+        self.assertIn("Issue certificates", listed[self.registration_a.pk]["needs_action"])
+
+        self.client.post(
+            f"/api/v1/review/opportunities/{opportunity.pk}/project-status",
+            data=json.dumps({"status": "active", "reason": "The winner was disqualified."}),
+            content_type="application/json",
+        )
+        listed = {r["id"]: r for r in self.client.get("/api/v1/registrations").json()["items"]}
+        self.assertNotIn("Issue certificates", listed[self.registration_a.pk]["needs_action"])
+        detail = self.client.get(f"/api/v1/registrations/{self.registration_a.pk}").json()
+        self.assertIsNone(detail["certificates_due_report_id"])
+
+        closed = self.close(self.registration_a, reason="disqualified", note="Disqualified.")
+        self.assertEqual(closed.status_code, 200, closed.content)
+        self.assertEqual(closed.json()["close_reason_label"], "The company was disqualified")
+
     def test_the_deal_list_marks_what_waits_for_dbgi_and_can_filter_to_it(self):
         self.link_to_project(self.registration_a, self.registration_b)
         self.client.force_login(self.user_a)

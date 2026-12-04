@@ -151,12 +151,57 @@ CANCEL_STEPS = [
     tuple(CANCEL_STEPS[2]),
 ]
 
+DISQUALIFIED_TITLE = "The winner is disqualified"
+DISQUALIFIED_STEPS = [
+    (
+        "DBGI",
+        "Open **your pair's winning deal** (the first deal of **your company**) and click **Change project "
+        "status**. Choose **Active**, type a reason (for example: the winner was disqualified), and click "
+        "**Change status**. The project no longer says Won, and the **Issue certificates** mark is gone.",
+        "34, 38",
+    ),
+    (
+        "DBGI",
+        "Still on that deal, click **Cancel deal**. Choose **The company was disqualified**, type a note, and "
+        "click **Cancel deal** in the box.",
+        "34",
+    ),
+    (
+        "DBGI",
+        "Open the **other company's first deal** (cancelled) and click **Reopen deal**. Type a reason (for "
+        "example: the winner was disqualified) and click **Reopen deal**.",
+        "34",
+    ),
+    (
+        "Other company",
+        "Open the deal. It is **Registered** again and no longer says another company won. Click **Report "
+        "project outcome**, choose **Won**, attach any made-up PDF as the **Notice of Award**, and send it.",
+        "35",
+    ),
+    (
+        "DBGI",
+        "Open the deal and click **Confirm Won**, then **Mark certificates issued**. The project now says "
+        "**Awarded** to the other company.",
+        "36",
+    ),
+    (
+        "Your company",
+        "Open your first deal. It says **Cancelled**, and DBGI's reason is under **Activity**. Only DBGI can "
+        "reopen it.",
+        "34",
+    ),
+]
+
 PART3 = [
     WIN,
     (REPEAT_TITLE, reword(REPEAT_STEPS, [("Open your deal from the first sheet.", "Open " + FIRST_DEAL + ".")])),
     ("DBGI cancels the other company's deals after the win", CANCEL_STEPS),
-    (REOPEN_TITLE, REOPEN_STEPS),
+    (
+        REOPEN_TITLE,
+        reword(REOPEN_STEPS, [("(for example: the winner was disqualified)", "(for example: cancelled by mistake)")]),
+    ),
     (LATE_TITLE, LATE_STEPS),
+    (DISQUALIFIED_TITLE, DISQUALIFIED_STEPS),
 ]
 
 PARTS = [
@@ -176,7 +221,7 @@ PARTS = [
     (
         "Part 3. The win and after",
         "You will learn what happens when a company wins: the notice of award, certificates, repeat orders, "
-        "cancelling the other companies' deals, and what to do when a deal comes late. About 40 minutes.",
+        "cancelling the other companies' deals, what to do when a deal comes late, and what happens when the winner is disqualified. About 50 minutes.",
         PART3,
     ),
 ]
@@ -317,4 +362,4 @@ if __name__ == "__main__":
 
     # Page breaks that keep each heading with its table: a part number ("2") or a case ("2.6"). WordCraft does not
     # keep a heading with the table after it, so these were found by rendering the pages. Pass others to try.
-    build(breaks=set(sys.argv[1:]) or {"1", "2", "2.3", "2.6", "2.10", "3.3"})
+    build(breaks=set(sys.argv[1:]) or {"1", "2", "2.3", "2.6", "2.10", "3.3", "3.6"})

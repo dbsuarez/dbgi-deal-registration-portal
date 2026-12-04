@@ -24,6 +24,7 @@ const REASONS: { value: CloseReason; label: string }[] = [
   { value: "another_company_won", label: "Another company won" },
   { value: "project_cancelled", label: "The project was cancelled" },
   { value: "stopped_pursuing", label: "The company stopped pursuing it" },
+  { value: "disqualified", label: "The company was disqualified" },
   { value: "other", label: "Other" },
 ];
 

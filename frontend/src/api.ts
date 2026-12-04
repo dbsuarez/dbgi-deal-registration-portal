@@ -286,7 +286,11 @@ export type OutcomeReport = {
 };
 
 export type CloseReason =
-  "another_company_won" | "project_cancelled" | "stopped_pursuing" | "other";
+  | "another_company_won"
+  | "project_cancelled"
+  | "stopped_pursuing"
+  | "disqualified"
+  | "other";
 
 export type OtherOpenDeal = {
   id: number;
