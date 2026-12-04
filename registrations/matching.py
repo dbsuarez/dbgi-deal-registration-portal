@@ -158,7 +158,8 @@ def generate_matching_suggestion(registration):
         # A Won, Lost, or Cancelled project is over. Show it, so DBGI does not create a duplicate
         # project, but never match a new deal to it automatically (any conflict stops that).
         closed = candidate_scope.opportunity
-        if closed.project_status not in OPEN_PROJECT_STATUSES:
+        # When several projects tie, the tie message below names each one with its status instead.
+        if len(tied_candidates) == 1 and closed.project_status not in OPEN_PROJECT_STATUSES:
             conflicts.append(
                 f"This project is already {closed.get_project_status_display()}. "
                 "A new deal for it is usually rejected."
@@ -177,7 +178,8 @@ def generate_matching_suggestion(registration):
                 conflicts.append("More than one opportunity scope is an exact match.")
             else:
                 names = "; ".join(
-                    f"{candidate[5].opportunity.title} | {candidate[5].name}"
+                    f"{candidate[5].opportunity.title} | {candidate[5].name} "
+                    f"({candidate[5].opportunity.get_project_status_display()})"
                     for candidate in tied_candidates[:5]
                 )
                 more = len(tied_candidates) - 5

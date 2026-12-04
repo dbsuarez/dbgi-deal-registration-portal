@@ -985,6 +985,15 @@ export default function RegistrationDetailPage() {
             </Alert>
           )}
 
+          {registration.status === "review_required" &&
+            registration.opportunity_scope_label && (
+              <Typography variant="body2" sx={{ mt: 1 }}>
+                Currently linked to:{" "}
+                <strong>{registration.opportunity_scope_label}</strong>. To keep
+                it there, choose Link to an existing opportunity and pick the
+                same project.
+              </Typography>
+            )}
           {editEvent && (
             <Alert severity="warning" sx={{ mt: 2 }}>
               <Typography fontWeight={700}>

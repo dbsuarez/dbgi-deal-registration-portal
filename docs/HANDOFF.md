@@ -61,7 +61,8 @@ Last updated: 2026-12-03
   changed, and Company edit, Administrative correction and Admin update entries name the changed fields.
 - Match score (2026-12-04): it compares a deal with the existing projects (end-user name up to 45, address up to 30, a
   shared product 25) and the best project is named next to it. When several projects tie, none is named, so the
-  reasons are listed with the tied project names (`matching.py`); press Refresh suggestion to regenerate an old one.
+  reasons are listed with the tied project names (`matching.py`); press Refresh suggestion to regenerate an old one. Each tied project is named with its status. A deal under re-review
+  shows "Currently linked to". Practice case 2 tells the tester that the main sheet's project is already Won and to ignore it.
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`).

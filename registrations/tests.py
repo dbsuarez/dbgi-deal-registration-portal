@@ -292,6 +292,7 @@ class RegistrationApiTests(TestCase):
         # The message names the projects that tied, so DBGI knows what the score refers to.
         self.assertIn("TEST procurement 0 | Whole opportunity", suggestion.conflicting_factors[0])
         self.assertIn("TEST procurement 1 | Whole opportunity", suggestion.conflicting_factors[0])
+        self.assertIn("(Upcoming)", suggestion.conflicting_factors[0])
         self.assertEqual(target.status, Registration.Status.SUBMITTED)
         self.assertIsNone(target.opportunity_scope_id)
 

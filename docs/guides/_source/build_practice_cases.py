@@ -70,8 +70,11 @@ CASES = [
             ),
             (
                 "DBGI",
-                "Open the deal and click **Start review**. Choose **Link to an existing opportunity**, pick the case "
-                "project, type a reason, and click **Link existing opportunity**. It says **Registered** again.",
+                "Open the deal and click **Start review**. The system recommendation may say it cannot choose between two "
+                "projects, and that one of them is already **Won**. That is your pair's first project from the main "
+                "sheet, so ignore it. Choose **Link to an existing opportunity**, pick **" + CASE_DEAL + "** (the "
+                "case project, not the Won one), type a reason, and click **Link existing opportunity**. It says "
+                "**Registered** again.",
                 "18, 19",
             ),
         ],
