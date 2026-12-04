@@ -214,6 +214,29 @@ def notify_dbgi_review_needed(registration, reason, changed=None):
     )
 
 
+def notify_dbgi_unlisted_product(registration):
+    """A new registration has a typed-in product that is not in the catalog. DBGI must add it, or
+    say it cannot supply it, before the product gets a price review. Tell and email the admins."""
+    names = [
+        item.non_catalog_name
+        for item in registration.items.filter(product__isnull=True, supply_declined_at__isnull=True)
+    ]
+    if not names:
+        return
+    notify_dbgi_admins(
+        registration=registration,
+        event_type=RegistrationNotification.EventType.REVIEW_NEEDED,
+        event_key=f"registration:{registration.pk}:unlisted-product:v{registration.version}",
+        title="Product not in the catalog",
+        message=(
+            f"{registration.reference} from {registration.company.name} asks for a product that is "
+            f"not in the catalog: {', '.join(names)}. Open the registration and click Add to "
+            "catalog (or Can't supply) under Requested products. Its price is reviewed after that."
+        ),
+        email=True,
+    )
+
+
 def notify_dbgi_renewal_requested(approval, renewal):
     registration = approval.registration
     notify_dbgi_admins(

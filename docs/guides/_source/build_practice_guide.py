@@ -84,6 +84,12 @@ for number, replacements in [
                 "belongs to your first project even though the product is different. Click the **Opportunity "
                 "scope** box, pick **your first project from Part 1**, type a reason,",
             ),
+            (
+                "Under **Requested products**, click **Add to catalog** on that row.",
+                "Nothing prices the presenter until DBGI adds it to the catalog. Look for the "
+                "**Add product to catalog** mark in the deal list under **Needs action**, and for the red dot on "
+                "the product row, under **Requested products**. Click **Add to catalog** on that row.",
+            ),
         ],
     ),
     (6, []),

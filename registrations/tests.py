@@ -2397,6 +2397,21 @@ class RegistrationApiTests(TestCase):
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get(report["award_notice_url"]).status_code, 200)
 
+    def test_a_product_not_in_the_catalog_is_marked_for_dbgi_until_it_is_added_or_declined(self):
+        item = self.registration_a.items.get()
+        RegistrationItem.objects.filter(pk=item.pk).update(
+            product=None, non_catalog_name="Wireless presenter"
+        )
+        self.client.force_login(self.admin)
+        listed = self.client.get("/api/v1/registrations?needs_action=true").json()
+        by_id = {row["id"]: row for row in listed["items"]}
+        self.assertIn("Add product to catalog", by_id[self.registration_a.pk]["needs_action"])
+        # Once DBGI says it cannot supply the product, nothing is left to add.
+        RegistrationItem.objects.filter(pk=item.pk).update(supply_declined_at=timezone.now())
+        listed = self.client.get("/api/v1/registrations").json()
+        by_id = {row["id"]: row for row in listed["items"]}
+        self.assertNotIn("Add product to catalog", by_id[self.registration_a.pk]["needs_action"])
+
     def test_the_deal_list_marks_what_waits_for_dbgi_and_can_filter_to_it(self):
         self.link_to_project(self.registration_a, self.registration_b)
         self.client.force_login(self.user_a)

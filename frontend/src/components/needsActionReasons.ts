@@ -2,6 +2,7 @@ import AutorenewOutlinedIcon from "@mui/icons-material/AutorenewOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
+import PlaylistAddOutlinedIcon from "@mui/icons-material/PlaylistAddOutlined";
 import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 import ReplayOutlinedIcon from "@mui/icons-material/ReplayOutlined";
 import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
@@ -19,6 +20,11 @@ export const NEEDS_ACTION_REASONS = [
     label: "Review after edit",
     Icon: EditNoteOutlinedIcon,
     meaning: "The company changed a confirmed deal, check it again",
+  },
+  {
+    label: "Add product to catalog",
+    Icon: PlaylistAddOutlinedIcon,
+    meaning: "A product is not in the catalog yet, add it or say you cannot supply it",
   },
   {
     label: "Close this deal",

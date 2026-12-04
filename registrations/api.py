@@ -66,6 +66,7 @@ from .notifications import (
     notify_dbgi_renewal_requested,
     notify_dbgi_repeat_order_requested,
     notify_dbgi_review_needed,
+    notify_dbgi_unlisted_product,
     notify_outcome_decision,
     notify_outcome_reported,
     notify_owner_approval_needed,
@@ -1803,6 +1804,12 @@ def _attention_rules(user):
             Q(status=Registration.Status.REVIEW_REQUIRED) & open_deal,
         ),
         (
+            # A typed-in product waits for DBGI to add it to the catalog, or to say it cannot
+            # supply it. Until then the product has no price to review.
+            "Add product to catalog",
+            Q(items__product__isnull=True, items__supply_declined_at__isnull=True) & open_deal,
+        ),
+        (
             "Close this deal",
             lost_deal & ~Q(status__in=closed),
         ),
@@ -2342,6 +2349,7 @@ def create_registration(request, payload: RegistrationInput):
         )
         notify_submission(registration)
         notify_dbgi_review_needed(registration, "new registration submitted")
+        notify_dbgi_unlisted_product(registration)
         generate_matching_suggestion(registration)
     return Status(201, _serialize_registration(registration, request.user))
 

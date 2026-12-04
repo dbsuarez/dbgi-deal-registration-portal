@@ -245,6 +245,15 @@ export default function RegistrationDetailPage() {
     : (registration?.repeat_orders ?? []).filter((order) => order.can_decide);
   const certificatesWaiting =
     session.is_dbgi_admin && !!registration?.certificates_due_report_id;
+  // A typed-in product that DBGI has not yet added to the catalog or declined to supply.
+  const catalogWaiting =
+    session.is_dbgi_admin &&
+    !lostToWinner &&
+    !["closed", "rejected"].includes(registration?.status ?? "")
+      ? (registration?.items ?? []).filter(
+          (item) => !item.product_id && !item.supply_declined,
+        )
+      : [];
   // The first thing that waits, in the order it appears most urgent. Used to scroll to it.
   // A registration waiting for review comes first: prices and the rest depend on it being accepted.
   const reviewWaiting =
@@ -261,13 +270,15 @@ export default function RegistrationDetailPage() {
         ? "certificates-due"
         : reportsWaiting[0]
           ? `outcome-report-${reportsWaiting[0].id}`
-          : pricesWaiting[0]
-            ? `approval-row-${pricesWaiting[0].id}`
-            : renewalsWaiting[0]
-              ? `approval-row-${renewalsWaiting[0].id}`
-              : repeatOrdersWaiting[0]
-                ? `repeat-order-${repeatOrdersWaiting[0].id}`
-                : undefined;
+          : catalogWaiting[0]
+            ? `item-row-${catalogWaiting[0].id}`
+            : pricesWaiting[0]
+              ? `approval-row-${pricesWaiting[0].id}`
+              : renewalsWaiting[0]
+                ? `approval-row-${renewalsWaiting[0].id}`
+                : repeatOrdersWaiting[0]
+                  ? `repeat-order-${repeatOrdersWaiting[0].id}`
+                  : undefined;
   const scrolledFor = useRef<string | null>(null);
 
   // Bring the item that needs a decision into view once per deal, so a person arriving from a
@@ -1578,9 +1589,35 @@ export default function RegistrationDetailPage() {
             </TableHead>
             <TableBody>
               {registration.items.map((item) => (
-                <TableRow key={item.id}>
+                <TableRow
+                  key={item.id}
+                  id={`item-row-${item.id}`}
+                  sx={
+                    catalogWaiting.some((waiting) => waiting.id === item.id)
+                      ? needsActionRowSx
+                      : undefined
+                  }
+                >
                   <TableCell>
                     {item.display_name}
+                    {catalogWaiting.some(
+                      (waiting) => waiting.id === item.id,
+                    ) && (
+                      <Stack
+                        direction="row"
+                        spacing={0.75}
+                        alignItems="center"
+                      >
+                        <AttentionDot />
+                        <Typography
+                          variant="body2"
+                          color="error"
+                          fontWeight={700}
+                        >
+                          Add this product to the catalog
+                        </Typography>
+                      </Stack>
+                    )}
                     {!item.product_id && item.supply_declined && (
                       <Typography
                         variant="caption"
