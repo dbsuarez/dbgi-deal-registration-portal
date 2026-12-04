@@ -63,6 +63,7 @@ import {
 } from "../api";
 import { useSession } from "../session";
 import { NewValue, OldValue } from "../components/ChangeDisplay";
+import MatchFactor from "../components/MatchFactor";
 import { AttentionDot } from "../components/NeedsAttention";
 import { needsActionRowSx } from "../components/needsAttentionStyles";
 import { getStatusColor, getStatusExplanation } from "../status";
@@ -913,9 +914,7 @@ export default function RegistrationDetailPage() {
                           {registration.matching_suggestion.conflicting_factors.map(
                             (factor) => (
                               <li key={factor}>
-                                <Typography variant="body2">
-                                  {factor}
-                                </Typography>
+                                <MatchFactor factor={factor} />
                               </li>
                             ),
                           )}
@@ -2604,7 +2603,9 @@ export default function RegistrationDetailPage() {
             <List dense>
               {registration.matching_suggestion?.supporting_factors.map(
                 (factor) => (
-                  <ListItem key={factor}>{factor}</ListItem>
+                  <ListItem key={factor}>
+                    <MatchFactor factor={factor} />
+                  </ListItem>
                 ),
               )}
             </List>

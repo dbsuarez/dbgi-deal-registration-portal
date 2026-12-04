@@ -318,7 +318,11 @@ describe("App", () => {
         score: 75,
         supporting_factors: [],
         conflicting_factors: [
-          "2 opportunity scopes scored identically (75), so the match cannot be decided automatically: Printers | Whole opportunity; Printers 2 | Lot 1.",
+          "2 opportunity scopes scored identically (75), so the match cannot be decided automatically:" +
+            String.fromCharCode(10) +
+            "Printers | Whole opportunity (Won)" +
+            String.fromCharCode(10) +
+            "Printers 2 | Lot 1 (Upcoming)",
         ],
         rule_version: "matching-v2",
         candidate_scope_id: null,
@@ -359,9 +363,13 @@ describe("App", () => {
     expect(
       screen.getByText("No single project to compare with:"),
     ).toBeInTheDocument();
+    // Each project is its own line with its status beside it.
     expect(
-      screen.getByText(/Printers \| Whole opportunity; Printers 2 \| Lot 1/),
+      screen.getByText("Printers | Whole opportunity"),
     ).toBeInTheDocument();
+    expect(screen.getByText("Printers 2 | Lot 1")).toBeInTheDocument();
+    expect(screen.getByText("Won")).toBeInTheDocument();
+    expect(screen.getByText("Upcoming")).toBeInTheDocument();
     // Only the field that changed is listed: the old value crossed out, the new one highlighted.
     expect(
       screen.getByText(/Requested product M1820W: Quantity:/),

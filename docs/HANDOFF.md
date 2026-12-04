@@ -63,6 +63,12 @@ Last updated: 2026-12-03
   shared product 25) and the best project is named next to it. When several projects tie, none is named, so the
   reasons are listed with the tied project names (`matching.py`); press Refresh suggestion to regenerate an old one. Each tied project is named with its status. A deal under re-review
   shows "Currently linked to". Practice case 2 tells the tester that the main sheet's project is already Won and to ignore it.
+- Practice Guide (2026-12-04): `docs/guides/Portal User Guide 2026-11/Practice Guide - Three Parts.docx` (7 pages, 49
+  steps, built by `docs/guides/_source/build_practice_guide.py`) joins the two sheets in a new file, in three parts: 1
+  Register and price, 2 Before the win (cases 1 to 9 and the projector case), 3 The win and after. The project is won
+  only in Part 3. The old "Practice Sheet" and "More Cases" are unchanged. The new order has not been walked through
+  on the portal yet; do a dry run before printing. A tie in the match suggestion now lists each project on its own line
+  with its status (`components/MatchFactor.tsx`).
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`).

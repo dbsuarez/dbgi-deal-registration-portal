@@ -177,7 +177,8 @@ def generate_matching_suggestion(registration):
             if len(tied_exact) == len(tied_candidates):
                 conflicts.append("More than one opportunity scope is an exact match.")
             else:
-                names = "; ".join(
+                # One project per line, so the message reads as a list.
+                names = "\n".join(
                     f"{candidate[5].opportunity.title} | {candidate[5].name} "
                     f"({candidate[5].opportunity.get_project_status_display()})"
                     for candidate in tied_candidates[:5]
@@ -185,8 +186,8 @@ def generate_matching_suggestion(registration):
                 more = len(tied_candidates) - 5
                 conflicts.append(
                     f"{len(tied_candidates)} opportunity scopes scored identically "
-                    f"({score}), so the match cannot be decided automatically: {names}"
-                    + (f" and {more} more." if more > 0 else ".")
+                    f"({score}), so the match cannot be decided automatically:\n{names}"
+                    + (f"\nand {more} more." if more > 0 else "")
                 )
         elif score >= 75:
             outcome = MatchingSuggestion.Outcome.SAME_SCOPE
