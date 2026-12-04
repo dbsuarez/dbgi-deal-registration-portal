@@ -31,7 +31,7 @@ Last updated: 2026-12-03
   is an icon too. Server accounts: `admin-preview` (DBGI Admin) is the one superadmin; `carlos.fule` is the owner (not a
   superadmin, by choice); `dbgi-practice` is for testing only (hide or delete at go-live); `owner-practice` is a test owner,
   switched off and back on 2026-12-03 (it reviewed two practice prices, so it cannot be deleted; hide it at go-live). Permanent normal admins `kyla.aquino` and `melvin.espino` created 2026-12-03 (staff, DBGI admin role, same 136
-  permissions as `dbgi-practice`; they use the usual test password while the debug login is on; set real passwords at go-live). Not in the practice snapshot. Practice sheets sign in as Owner Practice.
+  permissions as `dbgi-practice`; they use the usual test password while the debug login is on; set real passwords at go-live). Patched into the server snapshot 2026-12-04 (a copy of the old data is `data.before-admins.json` beside it), so a restore keeps them. Practice sheets sign in as Owner Practice.
 - Deal list (2026-12-03): DBGI admins get `pages/AdminDealsPage.tsx`: every project is a block
   (`components/DealProjectBlock.tsx`) with its own fixed-layout table of deals (so columns line up), a header with the
   end-user, deal count, bid total, project status, "Won by" and "N need action", a fold arrow, and unlinked deals in a

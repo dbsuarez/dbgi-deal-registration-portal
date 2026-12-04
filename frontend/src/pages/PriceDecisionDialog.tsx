@@ -409,7 +409,11 @@ export default function PriceDecisionDialog({
               multiline
               minRows={3}
               label="Reason"
-              helperText="At least 5 characters. The partner can read it."
+              helperText={
+                approval?.status === "owner_review"
+                  ? "At least 5 characters. Your note appears in the deal's Activity, where the company and the DBGI admins involved can read it."
+                  : "At least 5 characters. The partner can read it."
+              }
               {...example(
                 status === "approved"
                   ? "Within the allowed discount."

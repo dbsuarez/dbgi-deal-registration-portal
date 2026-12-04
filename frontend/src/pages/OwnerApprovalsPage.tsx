@@ -263,7 +263,7 @@ function ApprovalCard({
             multiline
             minRows={2}
             label="Your note"
-            helperText="At least 5 characters. The company reads it when you approve or decline."
+            helperText="At least 5 characters. Your note appears in the deal's Activity, where the company and the DBGI admins involved can read it."
             placeholder="For example: Approved for this bid."
             slotProps={{ inputLabel: { shrink: true } }}
             value={note}
