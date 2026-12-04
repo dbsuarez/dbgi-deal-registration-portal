@@ -309,7 +309,22 @@ describe("App", () => {
       ],
       opportunity_scope_id: null,
       opportunity_scope_label: null,
-      matching_suggestion: null,
+      matching_suggestion: {
+        id: 4,
+        outcome: "clarify",
+        outcome_label: "Request clarification",
+        confidence: "medium",
+        confidence_label: "Medium",
+        score: 75,
+        supporting_factors: [],
+        conflicting_factors: [
+          "2 opportunity scopes scored identically (75), so the match cannot be decided automatically: Printers | Whole opportunity; Printers 2 | Lot 1.",
+        ],
+        rule_version: "matching-v2",
+        candidate_scope_id: null,
+        candidate_scope_label: null,
+        created_at: "2026-12-03T02:00:00Z",
+      },
       category_approvals: [],
     };
     vi.stubGlobal(
@@ -339,6 +354,13 @@ describe("App", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(/changed this deal after DBGI confirmed it/),
+    ).toBeInTheDocument();
+    // A tied score names the projects it tied between.
+    expect(
+      screen.getByText("No single project to compare with:"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Printers \| Whole opportunity; Printers 2 \| Lot 1/),
     ).toBeInTheDocument();
     // Only the field that changed is listed: the old value crossed out, the new one highlighted.
     expect(

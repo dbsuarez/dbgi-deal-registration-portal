@@ -59,6 +59,9 @@ Last updated: 2026-12-03
   A deal back for review shows a "Why this needs another review" box to DBGI admins (who, when, what changed, and
   what DBGI asked for after a return), the list has its own "Review after edit" reason, the email to DBGI names what
   changed, and Company edit, Administrative correction and Admin update entries name the changed fields.
+- Match score (2026-12-04): it compares a deal with the existing projects (end-user name up to 45, address up to 30, a
+  shared product 25) and the best project is named next to it. When several projects tie, none is named, so the
+  reasons are listed with the tied project names (`matching.py`); press Refresh suggestion to regenerate an old one.
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`).

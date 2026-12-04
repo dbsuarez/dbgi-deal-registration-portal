@@ -902,6 +902,26 @@ export default function RegistrationDetailPage() {
                       </strong>
                     </Typography>
                   )}
+                  {!registration.matching_suggestion.candidate_scope_label &&
+                    registration.matching_suggestion.conflicting_factors
+                      .length > 0 && (
+                      <Box sx={{ mt: 1 }}>
+                        <Typography variant="body2" fontWeight={600}>
+                          No single project to compare with:
+                        </Typography>
+                        <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                          {registration.matching_suggestion.conflicting_factors.map(
+                            (factor) => (
+                              <li key={factor}>
+                                <Typography variant="body2">
+                                  {factor}
+                                </Typography>
+                              </li>
+                            ),
+                          )}
+                        </Box>
+                      </Box>
+                    )}
                   <Typography
                     variant="caption"
                     color="text.secondary"
