@@ -947,6 +947,8 @@ test("DBGI administrator can view opportunity rankings", async ({ page }) => {
 test("DBGI sees deals grouped by project with aligned columns", async ({
   page,
 }) => {
+  // A narrow window must not squeeze the text columns into a one-letter-wide strip.
+  await page.setViewportSize({ width: 1000, height: 800 });
   const deal = (id: number, company: string, action: string[]) => ({
     id,
     reference: `DBGI-00000${id}`,
@@ -996,9 +998,12 @@ test("DBGI sees deals grouped by project with aligned columns", async ({
         groups: [
           group(1, "Alpha project", [
             deal(1, "IT Avenue", []),
-            deal(2, "Lexmark Reseller Company With A Long Name", [
-              "Close this deal",
-            ]),
+            {
+              ...deal(2, "Lexmark Reseller Company With A Long Name", [
+                "Close this deal",
+              ]),
+              project_title: "20 laser printers for the Mayor's Office",
+            },
           ]),
           group(2, "Beta project", [deal(3, "Summit", ["Decide price"])]),
         ],
@@ -1027,6 +1032,11 @@ test("DBGI sees deals grouped by project with aligned columns", async ({
   const second = await references.nth(1).boundingBox();
   expect(Math.round(first?.x ?? -1)).toBe(Math.round(second?.x ?? -2));
   expect(Math.round(first?.width ?? -1)).toBe(Math.round(second?.width ?? -2));
+  const dealCell = await page
+    .getByRole("cell", { name: "20 laser printers for the Mayor's Office" })
+    .boundingBox();
+  expect(dealCell?.width ?? 0).toBeGreaterThan(150);
+  expect(dealCell?.height ?? 999).toBeLessThan(150);
 });
 
 test("ranking request failure is announced as an alert", async ({ page }) => {

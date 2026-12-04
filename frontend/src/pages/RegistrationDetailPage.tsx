@@ -554,6 +554,24 @@ export default function RegistrationDetailPage() {
       )
     : undefined;
   const dbgiMessage = dbgiMessageEvent?.details?.trim() ?? "";
+  // For a DBGI admin: why this deal is back for review, and exactly what the company changed.
+  const editEvent =
+    session.is_dbgi_admin &&
+    ["review_required", "resubmitted"].includes(registration.status)
+      ? registration.events.find((event) => event.event_type === "Company edit")
+      : undefined;
+  const editChanges = (editEvent?.changes ?? []).filter(
+    (change) =>
+      !["Registration status", "Commercial status", "Project status"].includes(
+        change.label,
+      ),
+  );
+  const returnedInstructions =
+    registration.status === "resubmitted"
+      ? registration.events
+          .find((event) => event.event_type === "Return for changes")
+          ?.details?.trim()
+      : "";
   // Events are newest first; the latest match decision says who matched it.
   const latestMatchEvent = registration.events.find((event) =>
     ["Automatically matched", "Confirm eligible match"].includes(
@@ -926,6 +944,51 @@ export default function RegistrationDetailPage() {
           {suggestionError && (
             <Alert severity="error" sx={{ mt: 1 }}>
               {suggestionError}
+            </Alert>
+          )}
+
+          {editEvent && (
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              <Typography fontWeight={700}>
+                Why this needs another review
+              </Typography>
+              <Typography variant="body2" sx={{ mb: 1 }}>
+                {registration.status === "review_required"
+                  ? `${registration.company_name} changed this deal after DBGI confirmed it (${formatEventTimestamp(editEvent.created_at)}). Changes like these can affect the match, the place in line or the prices, so it needs a new check before they count.`
+                  : `${registration.company_name} sent the corrections DBGI asked for (${formatEventTimestamp(editEvent.created_at)}).`}
+              </Typography>
+              {returnedInstructions && (
+                <Typography variant="body2" sx={{ mb: 1 }}>
+                  <strong>You asked:</strong> {returnedInstructions}
+                </Typography>
+              )}
+              {editChanges.length > 0 ? (
+                <>
+                  <Typography variant="body2" fontWeight={600}>
+                    What changed:
+                  </Typography>
+                  <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                    {editChanges.map((change) => (
+                      <li key={change.label}>
+                        <Typography variant="body2">
+                          <strong>{change.label}:</strong>{" "}
+                          {change.previous === "Not there before"
+                            ? `added, ${change.current}`
+                            : change.current === "Removed"
+                              ? `removed (was ${change.previous})`
+                              : change.previous
+                                ? `${change.previous} to ${change.current}`
+                                : change.current}
+                        </Typography>
+                      </li>
+                    ))}
+                  </Box>
+                </>
+              ) : (
+                <Typography variant="body2">
+                  Only small details changed. Open Activity for the full record.
+                </Typography>
+              )}
             </Alert>
           )}
 

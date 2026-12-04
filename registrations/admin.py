@@ -14,7 +14,7 @@ from unfold.admin import ModelAdmin, TabularInline
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 from unfold.widgets import UnfoldBooleanSwitchWidget
 
-from .audit import registration_snapshot
+from .audit import changed_labels, registration_snapshot
 from .models import (
     Company,
     CompetitorBrand,
@@ -686,13 +686,16 @@ class RegistrationAdmin(ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         if change:
+            changed = changed_labels(
+                request.registration_prior_snapshot or {}, registration_snapshot(form.instance)
+            )
             RegistrationEvent.objects.create(
                 registration=form.instance,
                 actor=request.user,
                 event_type="Admin update",
                 details=(
-                    "DBGI admin updated registration details or workflow status. "
-                    f"Version is now {form.instance.version}."
+                    "DBGI admin updated the registration"
+                    + (f": {', '.join(changed)}." if changed else " (workflow status only).")
                 ),
                 snapshot=request.registration_prior_snapshot or {},
                 resulting_snapshot=registration_snapshot(form.instance),

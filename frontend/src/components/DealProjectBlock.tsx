@@ -136,96 +136,111 @@ export default function DealProjectBlock({
         </Stack>
       </Stack>
       <Collapse in={expanded} unmountOnExit>
-        <Table
-          size="small"
-          aria-label={`Deals for ${title}`}
-          sx={{
-            // One fixed layout, so the columns line up from one project to the next.
-            tableLayout: "fixed",
-            "& .MuiTableCell-root": { fontSize: "inherit", py: padding },
-          }}
-        >
-          <TableHead>
-            <TableRow>
-              <TableCell sx={{ width: 140 }}>Needs action</TableCell>
-              <TableCell sx={{ width: 130 }}>Reference</TableCell>
-              <TableCell sx={{ width: "15%" }}>Company</TableCell>
-              <TableCell>Deal</TableCell>
-              <TableCell sx={{ width: 150 }}>Registration</TableCell>
-              <TableCell sx={{ width: 150 }}>Price</TableCell>
-              <TableCell sx={{ ...moneyCell, width: 140 }}>Bid total</TableCell>
-              <TableCell sx={{ width: 110 }}>Bid date</TableCell>
-              <TableCell sx={{ ...moneyCell, width: 70 }}>Age</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {group.items.map((deal) => (
-              <TableRow
-                key={deal.id}
-                sx={deal.needs_action?.length ? needsActionRowSx : undefined}
-              >
-                <TableCell>
-                  <Stack direction="row" spacing={0.5} alignItems="center">
-                    {NEEDS_ACTION_REASONS.filter(({ label }) =>
-                      deal.needs_action?.includes(label),
-                    ).map(({ label, Icon, meaning }) => (
-                      <Tooltip key={label} title={`${label}: ${meaning}`}>
-                        <Icon
-                          fontSize="small"
-                          color="error"
-                          titleAccess={label}
-                        />
-                      </Tooltip>
-                    ))}
-                  </Stack>
+        {/* On a narrow window the table scrolls sideways instead of squeezing the text columns. */}
+        <Box sx={{ overflowX: "auto" }}>
+          <Table
+            size="small"
+            aria-label={`Deals for ${title}`}
+            sx={{
+              // One fixed layout, so the columns line up from one project to the next.
+              tableLayout: "fixed",
+              minWidth: 1100,
+              "& .MuiTableCell-root": { fontSize: "inherit", py: padding },
+            }}
+          >
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ width: 130 }}>Needs action</TableCell>
+                <TableCell sx={{ width: 120 }}>Reference</TableCell>
+                <TableCell sx={{ width: "15%" }}>Company</TableCell>
+                <TableCell sx={{ width: "24%" }}>Deal</TableCell>
+                <TableCell sx={{ width: 130 }}>Registration</TableCell>
+                <TableCell sx={{ width: 120 }}>Price</TableCell>
+                <TableCell sx={{ ...moneyCell, width: 125 }}>
+                  Bid total
                 </TableCell>
-                <TableCell>
-                  <Link href={`/registrations/${deal.id}/`}>
-                    {deal.reference}
-                  </Link>
-                </TableCell>
-                <TableCell sx={{ overflowWrap: "anywhere" }}>
-                  {deal.company_name}
-                </TableCell>
-                <TableCell sx={{ overflowWrap: "anywhere" }}>
-                  {deal.project_title}
-                  {!group.opportunity_id && (
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      display="block"
-                    >
-                      {deal.end_user_name}
-                    </Typography>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    size="small"
-                    label={deal.status_label}
-                    color={getStatusColor("registration", deal.status)}
-                    sx={{ fontSize: "inherit" }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    size="small"
-                    label={deal.price_status_label}
-                    color={getStatusColor("price", deal.price_status)}
-                    sx={{ fontSize: "inherit" }}
-                  />
-                </TableCell>
-                <TableCell sx={moneyCell}>
-                  {Number(deal.total_requested_value).toLocaleString("en-PH", {
-                    minimumFractionDigits: 2,
-                  })}
-                </TableCell>
-                <TableCell>{deal.bid_date}</TableCell>
-                <TableCell sx={moneyCell}>{deal.age_days}d</TableCell>
+                <TableCell sx={{ width: 105 }}>Bid date</TableCell>
+                <TableCell sx={{ ...moneyCell, width: 60 }}>Age</TableCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {group.items.map((deal) => (
+                <TableRow
+                  key={deal.id}
+                  sx={deal.needs_action?.length ? needsActionRowSx : undefined}
+                >
+                  <TableCell>
+                    <Stack
+                      direction="row"
+                      flexWrap="wrap"
+                      useFlexGap
+                      spacing={0.5}
+                      alignItems="center"
+                    >
+                      {NEEDS_ACTION_REASONS.filter(({ label }) =>
+                        deal.needs_action?.includes(label),
+                      ).map(({ label, Icon, meaning }) => (
+                        <Tooltip key={label} title={`${label}: ${meaning}`}>
+                          <Icon
+                            fontSize="small"
+                            color="error"
+                            titleAccess={label}
+                          />
+                        </Tooltip>
+                      ))}
+                    </Stack>
+                  </TableCell>
+                  <TableCell>
+                    <Link href={`/registrations/${deal.id}/`}>
+                      {deal.reference}
+                    </Link>
+                  </TableCell>
+                  <TableCell sx={{ overflowWrap: "break-word" }}>
+                    {deal.company_name}
+                  </TableCell>
+                  <TableCell sx={{ overflowWrap: "break-word" }}>
+                    {deal.project_title}
+                    {!group.opportunity_id && (
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        display="block"
+                      >
+                        {deal.end_user_name}
+                      </Typography>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      size="small"
+                      label={deal.status_label}
+                      color={getStatusColor("registration", deal.status)}
+                      sx={{ fontSize: "inherit" }}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      size="small"
+                      label={deal.price_status_label}
+                      color={getStatusColor("price", deal.price_status)}
+                      sx={{ fontSize: "inherit" }}
+                    />
+                  </TableCell>
+                  <TableCell sx={moneyCell}>
+                    {Number(deal.total_requested_value).toLocaleString(
+                      "en-PH",
+                      {
+                        minimumFractionDigits: 2,
+                      },
+                    )}
+                  </TableCell>
+                  <TableCell>{deal.bid_date}</TableCell>
+                  <TableCell sx={moneyCell}>{deal.age_days}d</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
       </Collapse>
     </Paper>
   );

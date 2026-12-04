@@ -108,19 +108,32 @@ def material_changes(before, after):
 
 
 def registration_change_summary(before, after):
-    return [
-        f"{change['label']}: {change['previous']} to {change['current']}"
-        if change["previous"]
-        else f"{change['label']}: {change['current'].lower()}"
-        for change in registration_change_details(before, after)
-    ]
+    lines = []
+    for change in registration_change_details(before, after):
+        label, previous, current = change["label"], change["previous"], change["current"]
+        if previous == "Not there before":
+            lines.append(f"{label}: added, {current}")
+        elif current == "Removed":
+            lines.append(f"{label}: removed (was {previous})")
+        elif previous:
+            lines.append(f"{label}: {previous} to {current}")
+        else:
+            lines.append(f"{label}: {current.lower()}")
+    return lines
 
 
 def registration_change_details(before, after):
+    """What changed between two snapshots, one row per change, in words an administrator can use.
+
+    Products, competitor items and attachments are listed one by one (for example a quantity going
+    from 5 to 10) instead of just "Updated". The version number is bookkeeping and is left out.
+    """
     if not before or not after:
         return []
     changes = []
     for field, label in CHANGE_LABELS.items():
+        if field == "version":
+            continue
         if before.get(field) != after.get(field):
             old_value = before.get(field)
             new_value = after.get(field)
@@ -131,14 +144,112 @@ def registration_change_details(before, after):
                     "current": _display_value(new_value, field),
                 }
             )
-    for field, label in (
-        ("competitor_items", "Competitor items"),
-        ("items", "Requested products"),
-        ("attachments", "Attachments"),
-    ):
-        if before.get(field) != after.get(field):
-            changes.append({"label": label, "previous": "", "current": "Updated"})
+    changes += _collection_changes(
+        "Requested product",
+        before.get("items") or [],
+        after.get("items") or [],
+        key=lambda item: item.get("product") or item.get("non_catalog_name") or "Product",
+        describe=_describe_product,
+    )
+    changes += _collection_changes(
+        "Competitor item",
+        before.get("competitor_items") or [],
+        after.get("competitor_items") or [],
+        key=lambda item: f"{item.get('brand', '')} {item.get('item_name', '')}".strip() or "Item",
+        describe=_describe_competitor,
+    )
+    changes += _collection_changes(
+        "Attachment",
+        before.get("attachments") or [],
+        after.get("attachments") or [],
+        key=lambda item: item.get("name") or "File",
+        describe=lambda item: item.get("description") or "No description",
+    )
     return changes
+
+
+def changed_labels(before, after):
+    """Short names of what changed, for messages: one name per kind of change, without the status
+    lines (those are the result of the change, not the cause)."""
+    groups = {
+        "Requested product": "Requested products",
+        "Competitor item": "Competitor items",
+        "Attachment": "Attachments",
+    }
+    labels = []
+    for change in registration_change_details(before, after):
+        label = change["label"]
+        if label in {"Registration status", "Commercial status", "Project status"}:
+            continue
+        for prefix, group in groups.items():
+            if label.startswith(prefix):
+                label = group
+                break
+        if label not in labels:
+            labels.append(label)
+    return labels
+
+
+def _money(value):
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        return f"{Decimal(str(value)):,.2f}"
+    except (InvalidOperation, ValueError):
+        return str(value)
+
+
+def _describe_product(item):
+    text = f"{item.get('quantity', '')} x {_money(item.get('requested_unit_price', ''))}"
+    reason = item.get("justification")
+    return f"{text}, reason: {reason}" if reason else text
+
+
+def _describe_competitor(item):
+    text = _money(item.get("bid_price", ""))
+    remarks = item.get("remarks")
+    return f"{text}, {remarks}" if remarks else text
+
+
+def _collection_changes(label, before_items, after_items, key, describe):
+    """Rows for items added, removed or changed. Items are matched by their key, in order."""
+    if before_items == after_items:
+        return []
+    pool = {}
+    for item in before_items:
+        pool.setdefault(key(item), []).append(item)
+    rows, added = [], []
+    for item in after_items:
+        bucket = pool.get(key(item))
+        if bucket:
+            old = bucket.pop(0)
+            if describe(old) != describe(item):
+                rows.append(
+                    {
+                        "label": f"{label} {key(item)}",
+                        "previous": describe(old),
+                        "current": describe(item),
+                    }
+                )
+        else:
+            added.append(item)
+    for item in added:
+        rows.append(
+            {
+                "label": f"{label} {key(item)}",
+                "previous": "Not there before",
+                "current": describe(item),
+            }
+        )
+    for bucket in pool.values():
+        for old in bucket:
+            rows.append(
+                {"label": f"{label} {key(old)}", "previous": describe(old), "current": "Removed"}
+            )
+    if not rows:
+        # Something differs that the words above do not show (for example the order): say so.
+        rows.append({"label": f"{label}s", "previous": "", "current": "Updated"})
+    return rows
 
 
 def _display_value(value, field=None):

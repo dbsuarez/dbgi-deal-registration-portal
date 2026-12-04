@@ -256,6 +256,95 @@ describe("App", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("tells a DBGI admin why a deal needs another review and what changed", async () => {
+    window.history.pushState({}, "", "/registrations/1/");
+    const detail = {
+      id: 1,
+      reference: "DBGI-000001",
+      project_title: "Municipal printer project",
+      company_name: "North Dealer",
+      end_user_name: "Sample municipality",
+      status: "review_required",
+      status_label: "Review required after edit",
+      needs_review: true,
+      created_at: "2026-10-19T01:00:00Z",
+      version: 8,
+      end_user_address: "",
+      bid_date: "2026-12-01",
+      delivery_date: "2026-12-15",
+      contact_person: "A",
+      contact_designation: "B",
+      contact_email: "a@example.invalid",
+      contact_number: "09170000000",
+      evidence_description: "Proof",
+      evidence_url: "",
+      evidence_sharing_confirmed: true,
+      can_edit: false,
+      can_close: false,
+      can_report_outcome: false,
+      outcome_reports: [],
+      competitor_items: [],
+      items: [],
+      attachments: [],
+      events: [
+        {
+          id: 9,
+          event_type: "Company edit",
+          details: "Company changed: Requested products.",
+          actor_name: "North Partner",
+          created_at: "2026-12-03T02:00:00Z",
+          changes: [
+            {
+              label: "Registration status",
+              previous: "registered",
+              current: "review required after edit",
+            },
+            {
+              label: "Requested product M1820W",
+              previous: "5 x 9,500.00",
+              current: "10 x 9,000.00",
+            },
+          ],
+        },
+      ],
+      opportunity_scope_id: null,
+      opportunity_scope_label: null,
+      matching_suggestion: null,
+      category_approvals: [],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const body = url.includes("/notifications")
+          ? { items: [], total: 0, unread_count: 0, page: 1, page_size: 1 }
+          : url.endsWith("/registrations/1")
+            ? detail
+            : url.includes("/api/v1/session")
+              ? { ...session, is_dbgi_admin: true }
+              : [];
+        return Promise.resolve(
+          new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(
+        "Why this needs another review",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/changed this deal after DBGI confirmed it/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/5 x 9,500.00 to 10 x 9,000.00/),
+    ).toBeInTheDocument();
+  });
+
   it("renders a useful page for an unknown route", async () => {
     window.history.pushState({}, "", "/missing-page/");
     vi.stubGlobal(

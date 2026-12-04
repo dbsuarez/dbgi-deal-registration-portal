@@ -127,56 +127,61 @@ export default function RankingBlock({
         </Stack>
       </Stack>
       <Collapse in={expanded} unmountOnExit>
-        <Table
-          size="small"
-          aria-label={`Ranking for ${title}, ${ranking.scope_name}`}
-          sx={{
-            // One fixed layout, so the columns line up from one project to the next.
-            tableLayout: "fixed",
-            "& .MuiTableCell-root": { fontSize: "inherit", py: padding },
-          }}
-        >
-          <TableHead>
-            <TableRow>
-              <TableCell align="right" sx={{ width: 150 }}>
-                Rank
-              </TableCell>
-              {isAdmin && <TableCell sx={{ width: "34%" }}>Company</TableCell>}
-              <TableCell sx={{ width: isAdmin ? "22%" : "40%" }}>
-                Registration
-              </TableCell>
-              <TableCell>Eligible since</TableCell>
-              {isAdmin && tiesOrdered && (
-                <TableCell sx={{ width: 150 }}>Tie</TableCell>
-              )}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {ranking.entries.map((entry) => (
-              <TableRow key={entry.registration_id}>
-                <TableCell align="right">{rankLabel(entry)}</TableCell>
-                {isAdmin && <TableCell>{entry.company_name}</TableCell>}
-                <TableCell>
-                  <Link href={`/registrations/${entry.registration_id}/`}>
-                    {entry.reference}
-                  </Link>
+        <Box sx={{ overflowX: "auto" }}>
+          <Table
+            size="small"
+            aria-label={`Ranking for ${title}, ${ranking.scope_name}`}
+            sx={{
+              // One fixed layout, so the columns line up from one project to the next.
+              tableLayout: "fixed",
+              minWidth: 640,
+              "& .MuiTableCell-root": { fontSize: "inherit", py: padding },
+            }}
+          >
+            <TableHead>
+              <TableRow>
+                <TableCell align="right" sx={{ width: 150 }}>
+                  Rank
                 </TableCell>
-                <TableCell>
-                  {formatRankingTime(entry.original_submitted_at)}
+                {isAdmin && (
+                  <TableCell sx={{ width: "34%" }}>Company</TableCell>
+                )}
+                <TableCell sx={{ width: isAdmin ? "22%" : "40%" }}>
+                  Registration
                 </TableCell>
+                <TableCell>Eligible since</TableCell>
                 {isAdmin && tiesOrdered && (
-                  <TableCell>
-                    {entry.is_tied || entry.tie_decided ? (
-                      <Button size="small" onClick={() => onDecideTie(entry)}>
-                        {entry.is_tied ? "Decide tie" : "Change"}
-                      </Button>
-                    ) : null}
-                  </TableCell>
+                  <TableCell sx={{ width: 150 }}>Tie</TableCell>
                 )}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {ranking.entries.map((entry) => (
+                <TableRow key={entry.registration_id}>
+                  <TableCell align="right">{rankLabel(entry)}</TableCell>
+                  {isAdmin && <TableCell>{entry.company_name}</TableCell>}
+                  <TableCell>
+                    <Link href={`/registrations/${entry.registration_id}/`}>
+                      {entry.reference}
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    {formatRankingTime(entry.original_submitted_at)}
+                  </TableCell>
+                  {isAdmin && tiesOrdered && (
+                    <TableCell>
+                      {entry.is_tied || entry.tie_decided ? (
+                        <Button size="small" onClick={() => onDecideTie(entry)}>
+                          {entry.is_tied ? "Decide tie" : "Change"}
+                        </Button>
+                      ) : null}
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
       </Collapse>
     </Paper>
   );

@@ -53,6 +53,11 @@ Last updated: 2026-12-03
   backup keep the old wording on purpose.
 - Returned or rejected deals (2026-12-03): the company's "What happens next?" box now shows DBGI's own words (the
   latest Request changes or Reject entry) with an Edit registration button, so nobody has to hunt for them under Activity.
+- Clear edits (2026-12-04): Activity change rows are specific (`registrations/audit.py`: one row per product, competitor
+  item or attachment, e.g. "Requested product M1820W: 5 x 9,500.00 to 10 x 9,000.00"; the version line is left out).
+  A deal back for review shows a "Why this needs another review" box to DBGI admins (who, when, what changed, and
+  what DBGI asked for after a return), the list has its own "Review after edit" reason, the email to DBGI names what
+  changed, and Company edit, Administrative correction and Admin update entries name the changed fields.
 - Debug login page groups accounts as Company users, practice pairs, DBGI Super administrators (superusers and owners,
   even without the superuser flag) and DBGI administrators. `DBGI Practice` and `Owner Practice` show "(Use this for
   testing)" (`DEBUG_ACCOUNT_HINTS` in `devtools/views.py`).
@@ -65,7 +70,7 @@ Last updated: 2026-12-03
   six pairs) before each practice session.
 - Practice sheets refreshed 2026-12-03: new within-limit discount step (9500), unlisted-product cases 5 and 6 now meet
   the 1,000,000 minimum, and the email note is corrected. Reprint both sheets.
-- Tests: backend 192 (4 skipped), Playwright 39, Vitest 17. Ruff, tsc, lint clean.
+- Tests: backend 193 (4 skipped), Playwright 39, Vitest 18. Ruff, tsc, lint clean.
 
 ## Next
 

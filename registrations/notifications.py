@@ -196,8 +196,10 @@ def notify_dbgi_price_deadline(registration, days_left):
     )
 
 
-def notify_dbgi_review_needed(registration, reason):
-    """A registration waits for DBGI review: new, resubmitted, or edited after confirmation."""
+def notify_dbgi_review_needed(registration, reason, changed=None):
+    """A registration waits for DBGI review: new, resubmitted, or edited after confirmation.
+    `changed` names what the company changed, so the admin knows what to look at."""
+    changed_text = f" What changed: {', '.join(changed)}." if changed else ""
     notify_dbgi_admins(
         registration=registration,
         event_type=RegistrationNotification.EventType.REVIEW_NEEDED,
@@ -205,7 +207,8 @@ def notify_dbgi_review_needed(registration, reason):
         title=f"Review needed: {reason}",
         message=(
             f"{registration.reference} ({registration.project_title}) from "
-            f"{registration.company.name}: {reason}. Open the registration to review it."
+            f"{registration.company.name}: {reason}.{changed_text} "
+            "Open the registration to review it."
         ),
         email=True,
     )

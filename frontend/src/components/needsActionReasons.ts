@@ -1,5 +1,6 @@
 import AutorenewOutlinedIcon from "@mui/icons-material/AutorenewOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
+import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
 import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 import ReplayOutlinedIcon from "@mui/icons-material/ReplayOutlined";
@@ -13,6 +14,11 @@ export const NEEDS_ACTION_REASONS = [
     label: "Review registration",
     Icon: RateReviewOutlinedIcon,
     meaning: "The registration is waiting for review",
+  },
+  {
+    label: "Review after edit",
+    Icon: EditNoteOutlinedIcon,
+    meaning: "The company changed a confirmed deal, check it again",
   },
   {
     label: "Close this deal",

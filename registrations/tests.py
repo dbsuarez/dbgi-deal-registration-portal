@@ -2039,16 +2039,28 @@ class RegistrationApiTests(TestCase):
         )
 
     def test_change_summary_names_fields_and_collections(self):
+        item = {"product": "M1820W", "non_catalog_name": "", "justification": ""}
         changes = registration_change_summary(
             {
                 "project_title": "Original title",
                 "status": "submitted",
-                "items": [{"quantity": 1}],
+                "version": 1,
+                "items": [{**item, "quantity": 5, "requested_unit_price": "9500.00"}],
             },
             {
                 "project_title": "Revised title",
                 "status": "under_review",
-                "items": [{"quantity": 2}],
+                "version": 2,
+                "items": [
+                    {**item, "quantity": 10, "requested_unit_price": "9000.00"},
+                    {
+                        "product": "P1820W",
+                        "non_catalog_name": "",
+                        "justification": "",
+                        "quantity": 2,
+                        "requested_unit_price": "8500.00",
+                    },
+                ],
             },
         )
 
@@ -2057,9 +2069,40 @@ class RegistrationApiTests(TestCase):
             [
                 "Project title: Original title to Revised title",
                 "Registration status: submitted to under review",
-                "Requested products: updated",
+                "Requested product M1820W: 5 x 9,500.00 to 10 x 9,000.00",
+                "Requested product P1820W: added, 2 x 8,500.00",
             ],
         )
+
+    def test_changes_name_removed_items_and_attachments_and_skip_the_version(self):
+        from .audit import changed_labels, registration_change_details
+
+        before = {
+            "version": 7,
+            "status": "eligible_matched",
+            "items": [
+                {
+                    "product": "M1820W",
+                    "non_catalog_name": "",
+                    "quantity": 5,
+                    "requested_unit_price": "9500.00",
+                    "justification": "",
+                }
+            ],
+            "attachments": [{"name": "rfq.pdf", "description": "Request for quotation"}],
+        }
+        after = {
+            "version": 8,
+            "status": "review_required",
+            "items": [],
+            "attachments": [{"name": "rfq.pdf", "description": "Request from the Mayor"}],
+        }
+        rows = {row["label"]: row for row in registration_change_details(before, after)}
+        self.assertNotIn("Version", rows)
+        self.assertEqual(rows["Requested product M1820W"]["current"], "Removed")
+        self.assertEqual(rows["Attachment rfq.pdf"]["previous"], "Request for quotation")
+        self.assertEqual(rows["Attachment rfq.pdf"]["current"], "Request from the Mayor")
+        self.assertEqual(changed_labels(before, after), ["Requested products", "Attachments"])
 
     def test_admin_inline_edit_records_before_and_resulting_snapshots(self):
         registration_admin = RegistrationAdmin(Registration, AdminSite())

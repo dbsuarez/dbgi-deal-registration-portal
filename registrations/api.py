@@ -18,7 +18,12 @@ from ninja.errors import AuthenticationError
 from ninja.errors import ValidationError as NinjaValidationError
 from ninja.security import django_auth
 
-from .audit import material_changes, registration_change_details, registration_snapshot
+from .audit import (
+    changed_labels,
+    material_changes,
+    registration_change_details,
+    registration_snapshot,
+)
 from .matching import generate_matching_suggestion
 from .models import (
     CompetitorBrand,
@@ -1785,12 +1790,17 @@ def _attention_rules(user):
                         Registration.Status.SUBMITTED,
                         Registration.Status.UNDER_REVIEW,
                         Registration.Status.RESUBMITTED,
-                        Registration.Status.REVIEW_REQUIRED,
                     ]
                 )
                 | Q(needs_review=True)
             )
+            & ~Q(status=Registration.Status.REVIEW_REQUIRED)
             & open_deal,
+        ),
+        (
+            # A confirmed deal the company edited: DBGI must check it again.
+            "Review after edit",
+            Q(status=Registration.Status.REVIEW_REQUIRED) & open_deal,
         ),
         (
             "Close this deal",
@@ -2469,12 +2479,14 @@ def update_registration(request, registration_id: int, payload: RegistrationUpda
             if registration.status == Registration.Status.ELIGIBLE_MATCHED:
                 registration.status = Registration.Status.REVIEW_REQUIRED
         registration.save()
+        edited = changed_labels(prior_snapshot, registration_snapshot(registration))
         if registration.status != previous_status:
             notify_dbgi_review_needed(
                 registration,
                 "corrections submitted"
                 if registration.status == Registration.Status.RESUBMITTED
                 else "edited after it was registered",
+                changed=edited,
             )
         if new_price_categories:
             notify_dbgi_new_price(registration, new_price_categories)
@@ -2487,14 +2499,22 @@ def update_registration(request, registration_id: int, payload: RegistrationUpda
         elif changes:
             event_type = "Company edit"
             details = f"Company changed: {', '.join(changes)}. DBGI review is required."
+            if previous_status == Registration.Status.ELIGIBLE_MATCHED:
+                details += (
+                    " The deal was already confirmed, and changes like these can affect the match,"
+                    " the place in line or the prices, so DBGI must check it again."
+                )
         elif registration.status != previous_status:
             event_type = "Company edit"
             details = "Company saved the requested corrections. DBGI review is required."
+            if edited:
+                details += f" Changed: {', '.join(edited)}."
         else:
             event_type = "Administrative correction"
             details = (
-                "Company corrected administrative details. "
-                "The captured prices, place in line, and status are unchanged."
+                "Company corrected administrative details"
+                + (f" ({', '.join(edited)})" if edited else "")
+                + ". The captured prices, place in line, and status are unchanged."
             )
         RegistrationEvent.objects.create(
             registration=registration,
