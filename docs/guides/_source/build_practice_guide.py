@@ -67,11 +67,25 @@ for number, replacements in [
                 "now has the first project and the case project. Ignore that. Choose",
             ),
             ("(the case project, not the Won one)", "(the case project)"),
+            (
+                "pick **" + CASE_DEAL + "**",
+                "click the **Opportunity scope** box and pick **" + CASE_DEAL + "**",
+            ),
         ],
     ),
     (3, []),
     (4, []),
-    (5, []),
+    (
+        5,
+        [
+            (
+                "choose **Link to an existing opportunity**, pick your pair's project, type a reason,",
+                "choose **Link to an existing opportunity**. The end-user is the same as in Part 1, so this deal "
+                "belongs to your first project even though the product is different. Click the **Opportunity "
+                "scope** box, pick **your first project from Part 1**, type a reason,",
+            ),
+        ],
+    ),
     (6, []),
     (7, [("Open your deal from the first sheet.", "Open " + FIRST_DEAL + ".")]),
     (
@@ -85,7 +99,17 @@ for number, replacements in [
         ],
     ),
     (9, [("Open your deal from the first sheet and", "Open " + FIRST_DEAL + " and")]),
-    (14, []),
+    (
+        14,
+        [
+            (
+                "choose **Link to an existing opportunity**, pick your pair's project, and click",
+                "choose **Link to an existing opportunity**. It is the same end-user, so it belongs to your first "
+                "project. Click the **Opportunity scope** box, pick **your first project from Part 1**, "
+                "and click",
+            ),
+        ],
+    ),
 ]:
     title, steps = case(number)
     PART2.append((title, reword(steps, replacements)))
@@ -235,6 +259,9 @@ def build(breaks=()):
     doc.h1("How this guide works")
     doc.bullets(
         [
+            "**In this practice, every deal for your pair's end-user is part of one project** (your first project), "
+            "even when the product differs. A real DBGI admin decides this from the end-user name and address and "
+            "the match score, not from the product. The one exception is the **case project**, made in Part 2.",
             "**Do the three parts in order.** Part 1 makes the deals that Parts 2 and 3 use. Each part ends with a "
             "**Stop here** box, so you can finish a session there.",
             "Inside a part, do the steps in order. A case that starts a new deal says so.",

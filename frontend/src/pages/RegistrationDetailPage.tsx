@@ -127,6 +127,8 @@ export default function RegistrationDetailPage() {
   >("link_existing");
   const [rationale, setRationale] = useState("");
   const [reviewing, setReviewing] = useState(false);
+  // A problem with the review form shows inside the review box, so the deal page stays on screen.
+  const [reviewError, setReviewError] = useState("");
   const [refreshingSuggestion, setRefreshingSuggestion] = useState(false);
   const [suggestionError, setSuggestionError] = useState("");
   const [explanationOpen, setExplanationOpen] = useState(false);
@@ -287,11 +289,11 @@ export default function RegistrationDetailPage() {
     decision: "start_review" | "request_changes" | "confirm_match" | "reject",
   ) => {
     if (!registration || rationale.trim().length < 5) {
-      setError("Enter a review reason of at least five characters.");
+      setReviewError("Enter a review reason of at least five characters.");
       return;
     }
     setReviewing(true);
-    setError("");
+    setReviewError("");
     try {
       const updated = await reviewRegistration(
         registration.id,
@@ -307,7 +309,7 @@ export default function RegistrationDetailPage() {
       setRegistration(updated);
       setRationale("");
     } catch (reason) {
-      setError(
+      setReviewError(
         reason instanceof Error ? reason.message : "The review action failed.",
       );
     } finally {
@@ -1075,6 +1077,11 @@ export default function RegistrationDetailPage() {
                 onChange={(event) => setRationale(event.target.value)}
                 helperText="Required for the audit history."
               />
+              {reviewError && (
+                <Alert severity="error" sx={{ mt: 2 }}>
+                  {reviewError}
+                </Alert>
+              )}
               <Button
                 variant="contained"
                 disabled={reviewing}
@@ -1223,6 +1230,11 @@ export default function RegistrationDetailPage() {
                 )}
                 sx={{ mt: 2 }}
               />
+              {reviewError && (
+                <Alert severity="error" sx={{ mt: 2 }}>
+                  {reviewError}
+                </Alert>
+              )}
               <Button
                 variant="contained"
                 color={finalDecision === "reject" ? "error" : "primary"}
