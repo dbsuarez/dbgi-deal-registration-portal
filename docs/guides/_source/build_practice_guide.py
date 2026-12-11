@@ -28,6 +28,8 @@ PAIRS = [
     ["4", "Northpoint Systems", "Bluewave Trading", "City Government of Iligan"],
     ["5", "Summit Office Solutions", "Harbor Tech Supply", "City Government of Dumaguete"],
     ["6", "IT Avenue", "Test Partner Co", "City Government of Baguio"],
+    ["7", "Kestrel Test Trading", "Alder Office Systems", "City Government of Tarlac"],
+    ["8", "Maple Test Trading", "Birch Office Systems", "City Government of Ormoc"],
 ]
 
 
@@ -322,14 +324,11 @@ def build(breaks=()):
             "**In this practice, every deal for your pair's end-user is part of one project** (your first project), "
             "even when the product differs. A real DBGI admin decides this from the end-user name and address and "
             "the match score, not from the product. The one exception is the **case project**, made in Part 2.",
-            "**Do the three parts in order.** Part 1 makes the deals that Parts 2 and 3 use. Each part ends with a "
-            "**Stop here** box, so you can finish a session there.",
-            "Inside a part, do the steps in order. A case that starts a new deal says so.",
-            "The project is **won only in Part 3**, so nothing before it touches a won project.",
+            "**Do the three parts in order.** Each part ends with a **Stop here** box, so you can finish a session there.",
+            "Inside a part, do the steps in order. The project is **won only in Part 3**.",
             "Not here: changing a **list price** and **Apply current list prices** (slides 39 and 40). Every pair "
             "shares the catalog, so a price change would affect everyone.",
-            "On this test copy, messages appear inside the portal, and a company whose account has a real email address "
-            "also gets an email. Time-limit reminders run once a day.",
+            "Messages appear in the portal, and an account with a real email address also gets an email.",
         ]
     )
 
