@@ -324,11 +324,10 @@ def build(breaks=()):
             "**In this practice, every deal for your pair's end-user is part of one project** (your first project), "
             "even when the product differs. A real DBGI admin decides this from the end-user name and address and "
             "the match score, not from the product. The one exception is the **case project**, made in Part 2.",
-            "**Do the three parts in order.** Each part ends with a **Stop here** box, so you can finish a session there.",
+            "**Do the three parts in order.** Each part ends with a **Stop here** box, a safe place to finish.",
             "Inside a part, do the steps in order. The project is **won only in Part 3**.",
-            "Not here: changing a **list price** and **Apply current list prices** (slides 39 and 40). Every pair "
-            "shares the catalog, so a price change would affect everyone.",
-            "Messages appear in the portal, and an account with a real email address also gets an email.",
+            "Not here: changing a **list price** or **Apply current list prices** (slides 39, 40). The catalog is shared.",
+            "Portal messages also go by email. As DBGI, read every email in the account menu under **Sent emails**.",
         ]
     )
 

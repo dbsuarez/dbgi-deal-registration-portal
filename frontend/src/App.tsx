@@ -34,6 +34,7 @@ const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const HelpPage = lazy(() => import("./pages/HelpPage"));
 const OwnerApprovalsPage = lazy(() => import("./pages/OwnerApprovalsPage"));
 const OwnerOverviewPage = lazy(() => import("./pages/OwnerOverviewPage"));
+const SentEmailsPage = lazy(() => import("./pages/SentEmailsPage"));
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -194,6 +195,7 @@ function App() {
                   path="/owner-approvals/"
                   element={<OwnerApprovalsPage />}
                 />
+                <Route path="/sent-emails/" element={<SentEmailsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>

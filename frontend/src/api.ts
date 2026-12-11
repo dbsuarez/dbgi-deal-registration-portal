@@ -213,6 +213,30 @@ export type NotificationPage = {
   page_size: number;
 };
 
+export type SentEmail = {
+  id: number;
+  created_at: string;
+  recipient_username: string;
+  recipient_name: string;
+  company_name: string;
+  email_address: string;
+  registration_id: number;
+  registration_reference: string;
+  subject: string;
+  body: string;
+  status: string;
+  status_label: string;
+  error: string;
+  is_real_address: boolean;
+};
+
+export type SentEmailPage = {
+  items: SentEmail[];
+  total: number;
+  page: number;
+  page_size: number;
+};
+
 export type MatchingSuggestion = {
   id: number;
   outcome: string;
@@ -732,6 +756,20 @@ export function getNotifications(
     page_size: String(pageSize),
   });
   return request<NotificationPage>(`/api/v1/notifications?${params}`, signal);
+}
+
+export function getSentEmails(
+  page: number,
+  pageSize: number,
+  search: string,
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    page: String(page + 1),
+    page_size: String(pageSize),
+  });
+  if (search.trim()) params.set("search", search.trim());
+  return request<SentEmailPage>(`/api/v1/review/sent-emails?${params}`, signal);
 }
 
 export function markNotificationRead(id: number, csrfToken: string) {

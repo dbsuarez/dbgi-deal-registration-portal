@@ -11,6 +11,7 @@ import {
 } from "@mui/material";
 import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
+import MarkEmailReadOutlinedIcon from "@mui/icons-material/MarkEmailReadOutlined";
 import LogoutIcon from "@mui/icons-material/Logout";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useState } from "react";
@@ -136,6 +137,14 @@ export default function AccountMenu({
           </ListItemIcon>
           <ListItemText>Open Help in a new window</ListItemText>
         </MenuItem>
+        {session.is_dbgi_admin && (
+          <MenuItem component="a" href="/sent-emails/" onClick={close}>
+            <ListItemIcon>
+              <MarkEmailReadOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Sent emails</ListItemText>
+          </MenuItem>
+        )}
         {/* The owner only approves prices in the portal; Django Admin is not for them. */}
         {session.is_dbgi_admin && !session.is_owner && (
           <MenuItem component="a" href="/admin/" onClick={close}>

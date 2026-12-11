@@ -1622,6 +1622,75 @@ class RegistrationApiTests(TestCase):
         self.assertTrue(first_read.json()["is_read"])
         self.assertEqual(hidden.status_code, 404)
 
+    def test_dbgi_admins_can_read_every_prepared_email_and_companies_cannot(self):
+        def make(user, registration, key, **fields):
+            return RegistrationNotification.objects.create(
+                recipient=user,
+                registration=registration,
+                event_type=RegistrationNotification.EventType.PRICE_DECISION,
+                event_key=key,
+                title="Price decision",
+                message="A price was decided.",
+                **fields,
+            )
+
+        practice = User.objects.create_user(
+            username="ka_partner",
+            email="ka_partner@example.com",
+            password="example-password",
+            company=self.company_b,
+        )
+        make(
+            practice,
+            self.registration_b,
+            "mail-practice",
+            email_address="ka_partner@example.com",
+            email_subject="Price approved for the Test deal",
+            email_body="Your price was approved.",
+            email_status=RegistrationNotification.EmailStatus.SENT,
+        )
+        make(
+            self.user_a,
+            self.registration_a,
+            "mail-real",
+            email_address="dealer-a@dbgi.ph",
+            email_subject="Registration approved",
+            email_body="Approved.",
+            email_status=RegistrationNotification.EmailStatus.FAILED,
+            email_error="SMTP unavailable",
+        )
+        make(self.user_a, self.registration_a, "no-mail")  # portal only: not an email
+
+        self.client.force_login(self.user_a)
+        company_view = self.client.get("/api/v1/review/sent-emails")
+        self.client.force_login(self.admin)
+        everything = self.client.get("/api/v1/review/sent-emails")
+        filtered = self.client.get("/api/v1/review/sent-emails?search=South")
+        by_deal = self.client.get(
+            f"/api/v1/review/sent-emails?search={self.registration_a.reference}"
+        )
+        bad_page = self.client.get("/api/v1/review/sent-emails?page=0")
+
+        self.assertEqual(company_view.status_code, 403)
+        self.assertEqual(everything.status_code, 200, everything.content)
+        self.assertEqual(everything.json()["total"], 2)
+        by_subject = {row["subject"]: row for row in everything.json()["items"]}
+        shown_only = by_subject["Price approved for the Test deal"]
+        self.assertFalse(shown_only["is_real_address"])
+        self.assertEqual(shown_only["company_name"], "South Dealer")
+        self.assertEqual(shown_only["body"], "Your price was approved.")
+        failed = by_subject["Registration approved"]
+        self.assertTrue(failed["is_real_address"])
+        self.assertEqual(failed["status"], "failed")
+        self.assertEqual(failed["error"], "SMTP unavailable")
+        self.assertEqual(
+            [row["recipient_username"] for row in filtered.json()["items"]], ["ka_partner"]
+        )
+        self.assertEqual(
+            [row["recipient_username"] for row in by_deal.json()["items"]], ["dealer-a"]
+        )
+        self.assertEqual(bad_page.status_code, 400)
+
     def test_create_snapshots_list_price_and_opens_category_review(self):
         self.set_price("125.00")
         self.client.force_login(self.user_a)

@@ -88,7 +88,8 @@ Last updated: 2026-12-04
   (a Won project set back to Active clears it); a failed review action shows inside the review box, not as a whole page;
   the owner's decision note says it appears in Activity. Guide step 3.6 covers a disqualified winner. The server
   data still holds the finished practice run: restore "Before practice" before the next session.
-- Tests: backend 195 (4 skipped), Playwright 39 (not rerun 2026-12-04), Vitest 20. Ruff, tsc, lint clean.
+- Sent emails (2026-12-11): DBGI admins open avatar menu, Sent emails (`pages/SentEmailsPage.tsx`, `GET /review/sent-emails`) to read every email the portal prepared, including those to made-up addresses (@example.com), shown as "Shown here only". Only emails that were prepared appear (event type switched on; a company deal emails only its submitter). `ka_test` and `me_test` use the two admins' real addresses.
+- Tests: backend 196 (4 skipped), Playwright 39 (not rerun 2026-12-04), Vitest 20. Ruff, tsc, lint clean.
 
 ## Next
 

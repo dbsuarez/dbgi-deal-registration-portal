@@ -696,6 +696,30 @@ class NotificationPage(Schema):
     page_size: int
 
 
+class SentEmailOutput(Schema):
+    id: int
+    created_at: datetime
+    recipient_username: str
+    recipient_name: str
+    company_name: str
+    email_address: str
+    registration_id: int
+    registration_reference: str
+    subject: str
+    body: str
+    status: str
+    status_label: str
+    error: str
+    is_real_address: bool
+
+
+class SentEmailPage(Schema):
+    items: list[SentEmailOutput]
+    total: int
+    page: int
+    page_size: int
+
+
 @api.exception_handler(AuthenticationError)
 def authentication_error(request, exc):
     return api.create_response(
@@ -906,6 +930,79 @@ def list_notifications(request, page: int = 1, page_size: int = 25):
         "items": [_serialize_notification(item) for item in queryset[start : start + page_size]],
         "total": total,
         "unread_count": unread_count,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+# Addresses that cannot receive mail (made-up practice accounts), so the page can say so.
+UNDELIVERABLE_EMAIL_ENDINGS = ("@example.com", "@example.org", "@example.net", ".invalid")
+
+
+def _serialize_sent_email(item):
+    recipient = item.recipient
+    return {
+        "id": item.pk,
+        "created_at": item.created_at,
+        "recipient_username": recipient.username,
+        "recipient_name": recipient.get_full_name() or recipient.username,
+        "company_name": recipient.company.name if recipient.company_id else "DBGI",
+        "email_address": item.email_address,
+        "registration_id": item.registration_id,
+        "registration_reference": item.registration.reference,
+        "subject": item.email_subject,
+        "body": item.email_body,
+        "status": item.email_status,
+        "status_label": item.get_email_status_display(),
+        "error": item.email_error,
+        "is_real_address": bool(item.email_address)
+        and not item.email_address.lower().endswith(UNDELIVERABLE_EMAIL_ENDINGS),
+    }
+
+
+@api.get(
+    "/review/sent-emails",
+    auth=django_auth,
+    response={200: SentEmailPage, 400: ErrorResponse, 403: ErrorResponse},
+)
+def list_sent_emails(request, page: int = 1, page_size: int = 25, search: str = ""):
+    """Every email the portal prepared for anyone, so DBGI admins can see what a partner gets."""
+    if not _require_admin(request):
+        return Status(403, ADMIN_REQUIRED)
+    if page < 1 or page_size < 1 or page_size > 100:
+        return Status(
+            400,
+            {
+                "code": "invalid_pagination",
+                "message": "Page must be at least 1 and page size must be between 1 and 100.",
+            },
+        )
+    queryset = (
+        RegistrationNotification.objects.exclude(
+            email_status=RegistrationNotification.EmailStatus.NOT_REQUESTED
+        )
+        .select_related("recipient", "recipient__company", "registration")
+        .order_by("-created_at", "-id")
+    )
+    term = search.strip()
+    if term:
+        id_match = Q()
+        if term.upper().startswith("DBGI-") and term[5:].isdigit():
+            id_match = Q(registration_id=int(term[5:]))
+        queryset = queryset.filter(
+            Q(email_subject__icontains=term)
+            | Q(email_address__icontains=term)
+            | Q(recipient__username__icontains=term)
+            | Q(recipient__first_name__icontains=term)
+            | Q(recipient__last_name__icontains=term)
+            | Q(recipient__company__name__icontains=term)
+            | id_match
+        )
+    total = queryset.count()
+    start = (page - 1) * page_size
+    return {
+        "items": [_serialize_sent_email(item) for item in queryset[start : start + page_size]],
+        "total": total,
         "page": page,
         "page_size": page_size,
     }
