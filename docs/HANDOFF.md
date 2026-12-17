@@ -76,9 +76,9 @@ Last updated: 2026-12-04
 - Real email is on (SMTP, sent as support@dbgi.ph). Practice sends real emails to accounts with real addresses.
 - Backups: daily 05:30 Manila to `/opt/dbgi-portal/backups` (14 days) and, encrypted, to the backup Google Drive
   (30 days). See `docs/TECHNICAL_INFRASTRUCTURE_PROPOSAL_2026-10-21.md`.
-- Eight practice pairs (pair 6: Dante's IT Avenue account and `partner.test` of Test Partner Co, end-user Baguio; pairs 7 and 8, added 2026-12-11 for the two normal admins' own test cases: `ka_test` + `ka_partner` (Tarlac), `me_test` + `me_partner` (Ormoc), test password, `@example.com` emails; the snapshot was patched, original kept as `data.before-kame.json`).
+- Nine practice pairs (pair 9, added 2026-12-17 for a third normal admin: `reimar.fortuna` admin account, `rf_test` + `rf_partner` (Butuan), snapshot patched, original kept as `data.before-rf.json`; pairs 1 to 8: pair 6: Dante's IT Avenue account and `partner.test` of Test Partner Co, end-user Baguio; pairs 7 and 8, added 2026-12-11 for the two normal admins' own test cases: `ka_test` + `ka_partner` (Tarlac), `me_test` + `me_partner` (Ormoc), test password, `@example.com` emails; the snapshot was patched, original kept as `data.before-kame.json`).
   Two snapshots named **"Before practice"** on the server: restore the newest (2026-12-01 15:10, patched to have all
-  eight pairs) before each practice session.
+  nine pairs) before each practice session.
 - Practice sheets refreshed 2026-12-03: new within-limit discount step (9500), unlisted-product cases 5 and 6 now meet
   the 1,000,000 minimum, and the email note is corrected. Reprint both sheets.
 - Employee practice (2026-12-04, deployed, commit 0bdebed, migration 0050): the three-part guide was walked through

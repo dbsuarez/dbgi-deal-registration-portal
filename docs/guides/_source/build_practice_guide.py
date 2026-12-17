@@ -30,6 +30,7 @@ PAIRS = [
     ["6", "IT Avenue", "Test Partner Co", "City Government of Baguio"],
     ["7", "Kestrel Test Trading", "Alder Office Systems", "City Government of Tarlac"],
     ["8", "Maple Test Trading", "Birch Office Systems", "City Government of Ormoc"],
+    ["9", "Falcon Test Trading", "Cedar Office Systems", "City Government of Butuan"],
 ]
 
 
@@ -309,7 +310,7 @@ def build(breaks=()):
         f"Open **{ADDRESS}**. You will see a list of accounts, not just the sign-in box in the slides. Find **your "
         "pair** at the top of the list. You play both companies in your pair, and DBGI too."
     )
-    doc.table(PAIRS, [34, 100, 100, TEXT_WIDTH - 234])
+    doc.table(PAIRS, [30, 112, 124, TEXT_WIDTH - 266])
     doc.para(
         "Click a card to sign in as that company. For DBGI, find **DBGI Practice** and click **Portal** or **Django "
         "admin**. For the owner, find **Owner Practice** and click **Portal**. If a password is asked for, it is "
@@ -322,8 +323,8 @@ def build(breaks=()):
     doc.bullets(
         [
             "**In this practice, every deal for your pair's end-user is part of one project** (your first project), "
-            "even when the product differs. A real DBGI admin decides this from the end-user name and address and "
-            "the match score, not from the product. The one exception is the **case project**, made in Part 2.",
+            "even when the product differs. A real DBGI admin decides this from the end-user name, address and match "
+            "score. The one exception is the **case project**, made in Part 2.",
             "**Do the three parts in order.** Each part ends with a **Stop here** box, a safe place to finish.",
             "Inside a part, do the steps in order. The project is **won only in Part 3**.",
             "Not here: changing a **list price** or **Apply current list prices** (slides 39, 40). The catalog is shared.",
